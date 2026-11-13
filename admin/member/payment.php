@@ -35,47 +35,6 @@ if ($transactionsResult) {
   exit('Your payment history could not be loaded right now.');
 }
 
-$memberLevies = [];
-$memberLevyTotal = 0.0;
-$memberLevyPaid = 0.0;
-$memberLevyOutstanding = 0.0;
-$memberLevySql = "SELECT l.id, l.title, l.due_date, ml.amount,
-                         COALESCE(SUM(ft.amount), 0) AS paid_amount
-                  FROM member_levies ml
-                  INNER JOIN levies l ON l.id = ml.levy_id AND l.org_id = ?
-                  LEFT JOIN finance_transactions ft
-                    ON ft.levy_id = ml.levy_id AND ft.member_id = ml.member_id
-                    AND ft.type = 'levy' AND ft.status = 'successful'
-                  WHERE ml.member_id = ?
-                  GROUP BY l.id, l.title, l.due_date, ml.amount
-                  ORDER BY l.due_date DESC, l.id DESC";
-$memberLevyStmt = $levySchemaAvailable ? mysqli_prepare($conn, $memberLevySql) : false;
-if ($levySchemaAvailable && !$memberLevyStmt) {
-  error_log('Member levy obligations could not be prepared: ' . mysqli_error($conn));
-  http_response_code(500);
-  exit('Your levy balances could not be loaded right now.');
-} elseif ($levySchemaAvailable) {
-mysqli_stmt_bind_param($memberLevyStmt, 'ii', $memberOrgId, $memberId);
-if (!mysqli_stmt_execute($memberLevyStmt)) {
-  error_log('Member levy obligations could not be loaded: ' . mysqli_stmt_error($memberLevyStmt));
-  mysqli_stmt_close($memberLevyStmt);
-  http_response_code(500);
-  exit('Your levy balances could not be loaded right now.');
-}
-$memberLevyResult = mysqli_stmt_get_result($memberLevyStmt);
-while ($memberLevyResult && ($levy = mysqli_fetch_assoc($memberLevyResult))) {
-  $levy['amount'] = (float) $levy['amount'];
-  $levy['paid_amount'] = min($levy['amount'], (float) $levy['paid_amount']);
-  $levy['outstanding'] = max(0.0, $levy['amount'] - $levy['paid_amount']);
-  $levy['due_date_label'] = date('M j, Y', strtotime($levy['due_date']));
-  $memberLevyTotal += $levy['amount'];
-  $memberLevyPaid += $levy['paid_amount'];
-  $memberLevyOutstanding += $levy['outstanding'];
-  $memberLevies[] = $levy;
-}
-mysqli_stmt_close($memberLevyStmt);
-}
-
 $paidThisYear = $annualDues['paid'];
 $outstanding = $annualDues['outstanding'];
 $annualTotal = $annualDues['total_due'];
@@ -151,7 +110,7 @@ $annualTotal = $annualDues['total_due'];
 
         <div class="dashboard-content">
           <?php if (is_array($paymentNotice)): ?>
-            <div class="dashboard-card" role="<?php echo ($paymentNotice['type'] ?? '') === 'success' ? 'status' : 'alert'; ?>" style="margin-bottom: 1rem; color: <?php echo ($paymentNotice['type'] ?? '') === 'success' ? '#166534' : '#b91c1c'; ?>;">
+            <div data-app-modal-notice data-notice-type="<?php echo ($paymentNotice['type'] ?? '') === 'success' ? 'success' : 'error'; ?>" data-notice-title="<?php echo ($paymentNotice['type'] ?? '') === 'success' ? 'Payment successful' : 'Payment issue'; ?>" hidden>
               <?php echo htmlspecialchars((string) ($paymentNotice['text'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>
             </div>
           <?php endif; ?>
@@ -168,7 +127,22 @@ $annualTotal = $annualDues['total_due'];
                 <form action="proc-initiate-payment.php" method="post">
                   <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['member_payment_csrf'], ENT_QUOTES, 'UTF-8'); ?>" />
                   <input type="hidden" name="type" value="membership_dues" />
-                  <button class="btn-summary-action" type="submit">Pay annual dues</button>
+                  <button class="btn-summary-action" id="show-dues-payment-amount" type="button" aria-expanded="false" aria-controls="dues-payment-amount-fields">Pay up</button>
+                  <div id="dues-payment-amount-fields" hidden>
+                    <label for="dues-payment-amount">Amount to pay (NGN)</label>
+                    <input
+                      class="form-control"
+                      id="dues-payment-amount"
+                      name="amount"
+                      type="number"
+                      min="0.01"
+                      max="<?php echo htmlspecialchars(number_format($outstanding, 2, '.', ''), ENT_QUOTES, 'UTF-8'); ?>"
+                      step="0.01"
+                      placeholder="Up to <?php echo htmlspecialchars(number_format($outstanding, 2), ENT_QUOTES, 'UTF-8'); ?>"
+                      required
+                    />
+                    <button class="btn-summary-action" style="margin-top: 0.75rem;" type="submit">Continue to payment</button>
+                  </div>
                 </form>
               <?php elseif ($outstanding > 0): ?>
                 <span class="summary-sublabel">Online payments are unavailable. Contact your organization to pay offline.</span>
@@ -199,57 +173,6 @@ $annualTotal = $annualDues['total_due'];
             </div>
           </section>
 
-          <?php if ($levySchemaAvailable): ?>
-          <section class="dashboard-card" style="margin-bottom: 1.5rem;">
-            <div class="dashboard-card-header">
-              <div>
-                <h3 class="dashboard-card-title">One-time levies</h3>
-                <p class="dashboard-card-subtitle">Levies assigned to you by your organization.</p>
-                <?php if (!$onlinePaymentsEnabled && $memberLevyOutstanding > 0): ?>
-                  <p class="dashboard-card-subtitle">Online payments are unavailable. Contact your organization to pay offline.</p>
-                <?php endif; ?>
-              </div>
-              <strong>Outstanding: &#8358;<?php echo number_format($memberLevyOutstanding, 2); ?></strong>
-            </div>
-            <div class="table-responsive-card">
-              <table class="custom-admin-table">
-                <thead><tr><th>Levy</th><th>Due date</th><th>Assessed</th><th>Paid</th><th>Outstanding</th></tr></thead>
-                <tbody>
-                  <?php if ($memberLevies): ?>
-                    <?php foreach ($memberLevies as $levy): ?>
-                      <tr>
-                        <td class="fw-semibold"><?php echo htmlspecialchars($levy['title'], ENT_QUOTES, 'UTF-8'); ?></td>
-                        <td><?php echo htmlspecialchars($levy['due_date_label'], ENT_QUOTES, 'UTF-8'); ?></td>
-                        <td class="amount-cell amount-neutral">&#8358;<?php echo number_format($levy['amount'], 2); ?></td>
-                        <td class="amount-cell amount-neutral">&#8358;<?php echo number_format($levy['paid_amount'], 2); ?></td>
-                        <td class="amount-cell amount-neutral">
-                          &#8358;<?php echo number_format($levy['outstanding'], 2); ?>
-                          <?php if ($onlinePaymentsEnabled && $levy['outstanding'] > 0): ?>
-                            <form action="proc-initiate-payment.php" method="post" style="margin-top: .4rem;">
-                              <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['member_payment_csrf'], ENT_QUOTES, 'UTF-8'); ?>" />
-                              <input type="hidden" name="type" value="levy" />
-                              <input type="hidden" name="levy_id" value="<?php echo (int) $levy['id']; ?>" />
-                              <button type="submit" class="btn-navy-outline">Pay levy</button>
-                            </form>
-                          <?php endif; ?>
-                        </td>
-                      </tr>
-                    <?php endforeach; ?>
-                    <tr>
-                      <td colspan="2" class="fw-semibold">Total</td>
-                      <td class="amount-cell amount-neutral fw-semibold">&#8358;<?php echo number_format($memberLevyTotal, 2); ?></td>
-                      <td class="amount-cell amount-neutral fw-semibold">&#8358;<?php echo number_format($memberLevyPaid, 2); ?></td>
-                      <td class="amount-cell amount-neutral fw-semibold">&#8358;<?php echo number_format($memberLevyOutstanding, 2); ?></td>
-                    </tr>
-                  <?php else: ?>
-                    <tr><td colspan="5" class="zone-empty-state">No one-time levies have been assigned to you.</td></tr>
-                  <?php endif; ?>
-                </tbody>
-              </table>
-            </div>
-          </section>
-          <?php endif; ?>
-
           <!-- Payment History -->
           <section class="table-responsive-card member-history-table-card">
             <div class="list-card-dark-header">
@@ -259,9 +182,6 @@ $annualTotal = $annualDues['total_due'];
                 </span>
                 Payment History
               </div>
-              <a href="#" class="list-card-dark-header-action">
-                <i class="fa-solid fa-file-export"></i> Export
-              </a>
             </div>
 
             <table class="admin-table">
@@ -272,7 +192,6 @@ $annualTotal = $annualDues['total_due'];
                   <th>Reference</th>
                   <th>Amount</th>
                   <th>Status</th>
-                  <th></th>
                 </tr>
               </thead>
               <tbody>
@@ -289,16 +208,11 @@ $annualTotal = $annualDues['total_due'];
                       <td><span class="tx-ref-code"><?php echo htmlspecialchars($transaction['reference'] ?? 'N/A'); ?></span></td>
                       <td style="font-weight: 600; color: var(--text-primary);">&#8358;<?php echo number_format((float) ($transaction['amount'] ?? 0), 0); ?></td>
                       <td><span class="<?php echo $statusClass; ?>"><?php echo htmlspecialchars($status); ?></span></td>
-                      <td style="text-align: right;">
-                        <button class="btn-action-trigger" aria-label="Options">
-                          <i class="fa-solid fa-ellipsis"></i>
-                        </button>
-                      </td>
                     </tr>
                   <?php endforeach; ?>
                 <?php else: ?>
                   <tr>
-                    <td colspan="6" class="zone-empty-state">No financial transactions have been recorded for this member yet.</td>
+                    <td colspan="5" class="zone-empty-state">No financial transactions have been recorded for this member yet.</td>
                   </tr>
                 <?php endif; ?>
               </tbody>
@@ -326,6 +240,17 @@ $annualTotal = $annualDues['total_due'];
         sidebarCloseBtn.addEventListener("click", () => {
           sidebar.classList.remove("open");
           console.log("Sidebar closed");
+        });
+      }
+
+      const showDuesPaymentAmount = document.getElementById("show-dues-payment-amount");
+      const duesPaymentAmountFields = document.getElementById("dues-payment-amount-fields");
+      if (showDuesPaymentAmount && duesPaymentAmountFields) {
+        showDuesPaymentAmount.addEventListener("click", () => {
+          duesPaymentAmountFields.hidden = false;
+          showDuesPaymentAmount.hidden = true;
+          showDuesPaymentAmount.setAttribute("aria-expanded", "true");
+          document.getElementById("dues-payment-amount").focus();
         });
       }
     </script>

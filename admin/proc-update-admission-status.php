@@ -23,10 +23,15 @@ if (
 
 $admissionId = (int) ($_POST['admission_id'] ?? 0);
 $newStatus = $_POST['status'] ?? '';
+$examId = (int) ($_POST['exam_id'] ?? 0);
 $allowedStatuses = ['under_review', 'approved', 'rejected'];
 
 if ($admissionId < 1 || !in_array($newStatus, $allowedStatuses, true)) {
     header('Location: admission-management.php?status=error&msg=' . urlencode('Choose a valid admission status.'));
+    exit;
+}
+if ($newStatus === 'under_review' && $examId < 1) {
+    header('Location: admission-management.php?status=error&msg=' . urlencode('Select the exam to assign to this applicant before moving them to CBT review.'));
     exit;
 }
 
@@ -75,6 +80,31 @@ $validTransition = ($currentStatus === 'pending' && $newStatus === 'under_review
 if (!$validTransition) {
     header('Location: admission-management.php?status=error&msg=' . urlencode('That status transition is not allowed from the current stage.'));
     exit;
+}
+
+if ($newStatus === 'under_review') {
+    $examSql = "SELECT id, org_id, status FROM cbt_exams WHERE id = ? AND status = 'active' AND EXISTS (SELECT 1 FROM cbt_questions q WHERE q.exam_id = cbt_exams.id) AND NOT EXISTS (SELECT 1 FROM cbt_questions q WHERE q.exam_id = cbt_exams.id AND (q.question_text = '' OR q.option_a = '' OR q.option_b = '' OR q.option_c = '' OR q.option_d = '' OR q.correct_option NOT IN ('A','B','C','D','E') OR (q.correct_option = 'E' AND q.option_e = ''))) LIMIT 1";
+    if ($adminRole !== 'super_admin') {
+        $examSql = "SELECT id, org_id, status FROM cbt_exams WHERE id = ? AND org_id = ? AND status = 'active' AND EXISTS (SELECT 1 FROM cbt_questions q WHERE q.exam_id = cbt_exams.id) AND NOT EXISTS (SELECT 1 FROM cbt_questions q WHERE q.exam_id = cbt_exams.id AND (q.question_text = '' OR q.option_a = '' OR q.option_b = '' OR q.option_c = '' OR q.option_d = '' OR q.correct_option NOT IN ('A','B','C','D','E') OR (q.correct_option = 'E' AND q.option_e = ''))) LIMIT 1";
+    }
+
+    $examStatement = mysqli_prepare($conn, $examSql);
+    if (!$examStatement) {
+        header('Location: admission-management.php?status=error&msg=' . urlencode('The selected CBT exam is unavailable.'));
+        exit;
+    }
+    if ($adminRole !== 'super_admin') {
+        mysqli_stmt_bind_param($examStatement, 'ii', $examId, $orgId);
+    } else {
+        mysqli_stmt_bind_param($examStatement, 'i', $examId);
+    }
+    mysqli_stmt_execute($examStatement);
+    $examResult = mysqli_stmt_get_result($examStatement);
+    $exam = $examResult ? mysqli_fetch_assoc($examResult) : null;
+    if (!$exam || (int) ($exam['org_id'] ?? 0) !== $admissionOrgId) {
+        header('Location: admission-management.php?status=error&msg=' . urlencode('The selected exam is not valid for this organization.'));
+        exit;
+    }
 }
 
 if ($newStatus === 'approved') {
@@ -169,7 +199,7 @@ if ($newStatus === 'approved') {
         header('Location: admission-management.php?status=error&msg=' . urlencode('The member conversion service is unavailable.'));
         exit;
     }
-    mysqli_stmt_bind_param($memberStatement, 'issssssss', $memberOrgId, $memberCode, $firstName, $lastName, $admission['email'], $passwordHash, $admission['phone'], $memberCode, $memberStatus, $joinedDate);
+    mysqli_stmt_bind_param($memberStatement, 'isssssssss', $memberOrgId, $memberCode, $firstName, $lastName, $admission['email'], $passwordHash, $admission['phone'], $memberCode, $memberStatus, $joinedDate);
     mysqli_stmt_bind_param($updateStatement, 'sisi', $newStatus, $admissionId, $currentStatus, $admissionOrgId);
     $memberCreated = mysqli_stmt_execute($memberStatement);
     $statusUpdated = mysqli_stmt_execute($updateStatement);
@@ -198,15 +228,23 @@ if ($newStatus === 'approved') {
     }
     $message = 'Admission approved and member account created.';
 } else {
-    $updateSql = $newStatus === 'under_review'
-        ? 'UPDATE admissions SET status = ?, cbt_response_deadline = DATE_ADD(UTC_TIMESTAMP(), INTERVAL 36 HOUR), cbt_scheduled_at = NULL WHERE id = ? AND status = ? AND org_id = ?'
-        : 'UPDATE admissions SET status = ?, cbt_response_deadline = NULL, cbt_scheduled_at = NULL WHERE id = ? AND status = ? AND org_id = ?';
-    $updateStatement = mysqli_prepare($conn, $updateSql);
-    if (!$updateStatement) {
-        header('Location: admission-management.php?status=error&msg=' . urlencode('The admission status service is unavailable.'));
-        exit;
+    if ($newStatus === 'under_review') {
+        $updateSql = 'UPDATE admissions SET status = ?, cbt_exam_id = ?, cbt_response_deadline = DATE_ADD(UTC_TIMESTAMP(), INTERVAL 36 HOUR), cbt_scheduled_at = NULL, exam_code = NULL, exam_code_hash = NULL, cbt_attempt_started_at = NULL, exam_expires_at = NULL WHERE id = ? AND status = ? AND org_id = ?';
+        $updateStatement = mysqli_prepare($conn, $updateSql);
+        if (!$updateStatement) {
+            header('Location: admission-management.php?status=error&msg=' . urlencode('The admission status service is unavailable.'));
+            exit;
+        }
+        mysqli_stmt_bind_param($updateStatement, 'siisi', $newStatus, $examId, $admissionId, $currentStatus, $admissionOrgId);
+    } else {
+        $updateSql = 'UPDATE admissions SET status = ?, cbt_response_deadline = NULL, cbt_scheduled_at = NULL WHERE id = ? AND status = ? AND org_id = ?';
+        $updateStatement = mysqli_prepare($conn, $updateSql);
+        if (!$updateStatement) {
+            header('Location: admission-management.php?status=error&msg=' . urlencode('The admission status service is unavailable.'));
+            exit;
+        }
+        mysqli_stmt_bind_param($updateStatement, 'sisi', $newStatus, $admissionId, $currentStatus, $admissionOrgId);
     }
-    mysqli_stmt_bind_param($updateStatement, 'sisi', $newStatus, $admissionId, $currentStatus, $admissionOrgId);
     $success = mysqli_stmt_execute($updateStatement) && mysqli_stmt_affected_rows($updateStatement) === 1;
     if ($success) {
         notify_admission_status($conn, $admissionId, $newStatus, $admission['applicant_name'], $admission['email']);

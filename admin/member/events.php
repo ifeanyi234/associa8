@@ -95,7 +95,7 @@ $pastEvents = array_filter($events, static function ($event) use ($today) {
 
         <div class="dashboard-content">
           <?php if (is_array($notice)): ?>
-            <div class="dashboard-card" role="status" style="margin-bottom: 1rem; color: <?php echo ($notice['type'] ?? '') === 'success' ? '#166534' : '#b91c1c'; ?>;">
+            <div data-app-modal-notice data-notice-type="<?php echo ($notice['type'] ?? '') === 'success' ? 'success' : 'error'; ?>" data-notice-title="<?php echo ($notice['type'] ?? '') === 'success' ? 'Event booking updated' : 'Event booking issue'; ?>" hidden>
               <?php echo htmlspecialchars((string) ($notice['text'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>
             </div>
           <?php endif; ?>

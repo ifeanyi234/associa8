@@ -69,6 +69,40 @@ if ($notificationsResult) {
     $notifications[] = $notification;
   }
 }
+
+$recentPayments = [];
+$recentPaymentsStmt = mysqli_prepare(
+  $conn,
+  'SELECT ft.amount, ft.type, ft.status, COALESCE(ft.paid_at, ft.created_at) AS activity_at
+   FROM finance_transactions ft
+   INNER JOIN members m ON m.id = ft.member_id AND m.org_id = ?
+   WHERE ft.member_id = ?
+   ORDER BY COALESCE(ft.paid_at, ft.created_at) DESC, ft.id DESC
+   LIMIT 5'
+);
+if (!$recentPaymentsStmt) {
+  error_log('Member dashboard payment history query could not be prepared: ' . mysqli_error($conn));
+  http_response_code(500);
+  exit('Your dashboard could not be loaded right now.');
+}
+mysqli_stmt_bind_param($recentPaymentsStmt, 'ii', $memberOrgId, $memberId);
+if (!mysqli_stmt_execute($recentPaymentsStmt)) {
+  error_log('Member dashboard payment history query failed: ' . mysqli_stmt_error($recentPaymentsStmt));
+  mysqli_stmt_close($recentPaymentsStmt);
+  http_response_code(500);
+  exit('Your dashboard could not be loaded right now.');
+}
+$recentPaymentsResult = mysqli_stmt_get_result($recentPaymentsStmt);
+if (!$recentPaymentsResult) {
+  error_log('Member dashboard payment history result could not be read: ' . mysqli_stmt_error($recentPaymentsStmt));
+  mysqli_stmt_close($recentPaymentsStmt);
+  http_response_code(500);
+  exit('Your dashboard could not be loaded right now.');
+}
+while ($payment = mysqli_fetch_assoc($recentPaymentsResult)) {
+  $recentPayments[] = $payment;
+}
+mysqli_stmt_close($recentPaymentsStmt);
 ?>
 <!doctype html>
 <html lang="en">
@@ -249,84 +283,47 @@ if ($notificationsResult) {
               <a href="messages.php" class="list-card-footer-btn">View All Notifications</a>
             </div>
 
-            <!-- Recent Activities -->
+            <!-- Recent Payments -->
             <div class="list-card-dark">
               <div class="list-card-dark-header">
                 <div class="list-card-dark-header-left">
                   <span class="list-card-dark-header-icon">
-                    <i class="fa-solid fa-arrow-right"></i>
+                    <i class="fa-regular fa-credit-card"></i>
                   </span>
-                  Recent Activities
+                  Recent Payments
                 </div>
-                <span class="list-card-dark-header-meta">Last 30 days</span>
               </div>
               <div class="list-card-body">
-                <div class="list-card-row">
-                  <div class="list-card-row-left">
-                    <div class="list-card-row-icon">
-                      <i class="fa-regular fa-calendar-check"></i>
+                <?php if ($recentPayments): ?>
+                  <?php foreach ($recentPayments as $payment): ?>
+                    <div class="list-card-row">
+                      <div class="list-card-row-left">
+                        <div class="list-card-row-icon">
+                          <i class="fa-regular fa-credit-card"></i>
+                        </div>
+                        <div>
+                          <div class="list-card-row-title"><?php echo htmlspecialchars(ucfirst(str_replace('_', ' ', (string) $payment['type'])), ENT_QUOTES, 'UTF-8'); ?> · <?php echo htmlspecialchars(ucfirst((string) $payment['status']), ENT_QUOTES, 'UTF-8'); ?></div>
+                          <div class="list-card-row-desc">&#8358;<?php echo number_format((float) $payment['amount'], 2); ?></div>
+                        </div>
+                      </div>
+                      <span class="list-card-row-time"><?php echo htmlspecialchars(date('M j, g:i a', strtotime((string) $payment['activity_at'])), ENT_QUOTES, 'UTF-8'); ?></span>
                     </div>
-                    <div>
-                      <div class="list-card-row-title">RSVP Confirmed</div>
-                      <div class="list-card-row-desc">Annual general meeting - 1 Aug</div>
-                    </div>
-                  </div>
-                  <span class="list-card-row-time">Today, 9:14am</span>
-                </div>
-
-                <div class="list-card-row">
-                  <div class="list-card-row-left">
-                    <div class="list-card-row-icon">
-                      <i class="fa-regular fa-file-lines"></i>
-                    </div>
-                    <div>
-                      <div class="list-card-row-title">Documents Uploaded</div>
-                      <div class="list-card-row-desc">Updated national ID on profile</div>
-                    </div>
-                  </div>
-                  <span class="list-card-row-time">Yesterday, 3:12pm</span>
-                </div>
-
-                <div class="list-card-row">
-                  <div class="list-card-row-left">
-                    <div class="list-card-row-icon">
-                      <i class="fa-regular fa-credit-card"></i>
-                    </div>
-                    <div>
-                      <div class="list-card-row-title">Payment Received</div>
-                      <div class="list-card-row-desc">&#8358;5,000 partial dues payment</div>
+                  <?php endforeach; ?>
+                <?php else: ?>
+                  <div class="list-card-row">
+                    <div class="list-card-row-left">
+                      <div class="list-card-row-icon">
+                        <i class="fa-regular fa-credit-card"></i>
+                      </div>
+                      <div>
+                        <div class="list-card-row-title">No payments yet</div>
+                        <div class="list-card-row-desc">Your payment activity will appear here.</div>
+                      </div>
                     </div>
                   </div>
-                  <span class="list-card-row-time">Jul 27, 11:00am</span>
-                </div>
-
-                <div class="list-card-row">
-                  <div class="list-card-row-left">
-                    <div class="list-card-row-icon">
-                      <i class="fa-solid fa-user"></i>
-                    </div>
-                    <div>
-                      <div class="list-card-row-title">Profile Updated</div>
-                      <div class="list-card-row-desc">Updated phone number and address</div>
-                    </div>
-                  </div>
-                  <span class="list-card-row-time">Jun 20, 10:17pm</span>
-                </div>
-
-                <div class="list-card-row">
-                  <div class="list-card-row-left">
-                    <div class="list-card-row-icon">
-                      <i class="fa-solid fa-circle-check"></i>
-                    </div>
-                    <div>
-                      <div class="list-card-row-title">Membership Activated</div>
-                      <div class="list-card-row-desc">2026 membership successfully activated</div>
-                    </div>
-                  </div>
-                  <span class="list-card-row-time">Jun 20, 12:16pm</span>
-                </div>
+                <?php endif; ?>
               </div>
-              <a href="#" class="list-card-footer-btn">View Full History</a>
+              <a href="payment.php" class="list-card-footer-btn">View Full History</a>
             </div>
           </section>
         </div>

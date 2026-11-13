@@ -14,8 +14,41 @@ if (strpos($eventForm, 'booking_fee') === false && strpos($eventForm, 'Booking f
     fwrite(STDERR, "FAIL: event creation form is missing the booking fee field\n");
     exit(1);
 }
+if (
+    strpos($eventForm, 'name="payment_mode"') === false
+    || strpos($eventForm, 'value="free"') === false
+    || strpos($eventForm, 'value="paystack"') === false
+    || strpos($eventForm, 'id="booking-fee-group"') === false
+    || strpos($eventForm, 'name="event_id"') === false
+) {
+    fwrite(STDERR, "FAIL: event payment mode or edit form controls are missing\n");
+    exit(1);
+}
 
+$eventProcessor = file_get_contents(__DIR__ . '/../admin/proc-save-event.php');
+$adminEvents = file_get_contents(__DIR__ . '/../admin/events.php');
 $memberEvents = file_get_contents(__DIR__ . '/../admin/member/events.php');
+$paymentPage = file_get_contents(__DIR__ . '/../admin/member/payment.php');
+$modalScript = file_get_contents(__DIR__ . '/../js/modal.js');
+if (
+    $eventProcessor === false
+    || strpos($eventProcessor, "in_array(\$paymentMode, ['free', 'paystack'], true)") === false
+    || strpos($eventProcessor, 'INSERT INTO events') === false
+    || strpos($eventProcessor, 'UPDATE events') === false
+    || strpos($eventProcessor, 'seat limit cannot be lower') === false
+    || $adminEvents === false
+    || strpos($adminEvents, 'add-event.php?id=') === false
+    || $memberEvents === false
+    || strpos($memberEvents, 'data-app-modal-notice') === false
+    || $paymentPage === false
+    || strpos($paymentPage, 'data-app-modal-notice') === false
+    || $modalScript === false
+    || strpos($modalScript, 'data-app-modal-notice') === false
+) {
+    fwrite(STDERR, "FAIL: event editing, payment-mode handling, or success/error popup wiring is missing\n");
+    exit(1);
+}
+
 if ($memberEvents === false) {
     fwrite(STDERR, "FAIL: unable to read admin/member/events.php\n");
     exit(1);

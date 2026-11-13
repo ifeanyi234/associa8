@@ -38,6 +38,19 @@ if ($admissionsResult) {
   } 
 }
 
+$activeExamsSql = "SELECT e.id, e.title, e.duration_minutes, e.pass_mark FROM cbt_exams e WHERE e.status = 'active' AND EXISTS (SELECT 1 FROM cbt_questions q WHERE q.exam_id = e.id) AND NOT EXISTS (SELECT 1 FROM cbt_questions q WHERE q.exam_id = e.id AND (q.question_text = '' OR q.option_a = '' OR q.option_b = '' OR q.option_c = '' OR q.option_d = '' OR q.correct_option NOT IN ('A','B','C','D','E') OR (q.correct_option = 'E' AND q.option_e = '')) )";
+if ($adminRole !== 'super_admin' && $orgId !== null) {
+  $activeExamsSql .= ' AND e.org_id = ' . (int) $orgId;
+}
+$activeExamsSql .= ' ORDER BY e.title';
+$activeExamsResult = mysqli_query($conn, $activeExamsSql);
+$activeExams = [];
+if ($activeExamsResult) {
+  while ($exam = mysqli_fetch_assoc($activeExamsResult)) {
+    $activeExams[] = $exam;
+  }
+}
+
 ?>
 <!doctype html>
 <html lang="en">
@@ -70,6 +83,47 @@ if ($admissionsResult) {
     <!-- Admin Dashboard CSS -->
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <style>
+      .admission-actions .dropdown-field {
+        padding: 0.5rem 0.6rem 0.35rem;
+        border-bottom: 1px solid var(--border-color, #e2e8f0);
+      }
+      .admission-actions .dropdown-label {
+        display: block;
+        margin-bottom: 0.35rem;
+        color: var(--text-muted, #64748b);
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .admission-actions .dropdown-select {
+        width: 100%;
+        min-height: 2.25rem;
+        padding: 0.45rem 2.1rem 0.45rem 0.7rem;
+        border: 1px solid #dbe3ef;
+        border-radius: 6px;
+        background: #f8fafc;
+        color: #334155;
+        font-size: 0.78rem;
+        font-weight: 600;
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        background-image: linear-gradient(45deg, transparent 50%, #64748b 50%), linear-gradient(135deg, #64748b 50%, transparent 50%);
+        background-position: calc(100% - 16px) calc(50% - 2px), calc(100% - 11px) calc(50% - 2px);
+        background-size: 5px 5px, 5px 5px;
+        background-repeat: no-repeat;
+      }
+      .admission-actions .dropdown-select:focus {
+        outline: 2px solid rgba(37, 99, 235, 0.16);
+        border-color: #93c5fd;
+        background-color: #fff;
+      }
+      .admission-actions .dropdown-menu {
+        min-width: 220px;
+      }
+    </style>
   </head>
   <body class="admin-body">
     <!-- Preloader -->
@@ -212,10 +266,19 @@ if ($admissionsResult) {
                             </button>
                             <div class="dropdown-menu">
                               <?php if ($admission['status'] === 'pending'): ?>
-                                <form action="proc-update-admission-status.php" method="POST" data-app-modal-confirm="" data-confirm-title="Move applicant to CBT review?">
+                                <form action="proc-update-admission-status.php" method="POST" data-app-modal-confirm="Move this applicant into CBT review and assign the selected exam?" data-confirm-title="Move applicant to CBT review">
                                   <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['admission_status_csrf'], ENT_QUOTES, 'UTF-8'); ?>" />
                                   <input type="hidden" name="admission_id" value="<?php echo (int) $admission['id']; ?>" />
                                   <input type="hidden" name="status" value="under_review" />
+                                  <div class="dropdown-field">
+                                    <span class="dropdown-label">Assign exam</span>
+                                    <select id="exam-select-<?php echo (int) $admission['id']; ?>" name="exam_id" class="dropdown-select" required>
+                                      <option value="">Choose exam</option>
+                                      <?php foreach ($activeExams as $exam): ?>
+                                        <option value="<?php echo (int) $exam['id']; ?>"><?php echo htmlspecialchars($exam['title'] . ' (' . $exam['duration_minutes'] . ' mins)', ENT_QUOTES, 'UTF-8'); ?></option>
+                                      <?php endforeach; ?>
+                                    </select>
+                                  </div>
                                   <button class="dropdown-item" type="submit"><i class="fa-solid fa-forward"></i> Move to CBT</button>
                                 </form>
                                 <form class="admission-approval-form" action="proc-update-admission-status.php" method="POST" data-app-modal-confirm="Approve this applicant without a CBT and create a member account?" data-confirm-title="Approve without CBT">

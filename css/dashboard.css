@@ -3330,6 +3330,7 @@ body.app-modal-open {
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast);
+  margin-bottom: 0.25rem;
 }
 
 .form-control:focus,

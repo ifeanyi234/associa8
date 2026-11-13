@@ -1,10 +1,7 @@
-- [x] Fix cbt question page overlap when am on exams tab & group each exam separately like an accordion (example: Premier League History in one group, Ifeanyi in another)
-- [x] Remove CBT schedule columns from the CBT applicants table and add the same bulk-upload flow for applicants
-- [x] When an admission is approved and moved to CBT, ensure each applicant is assigned to the correct exam instead of always being mapped to the most recently active exam
-- [x] Remove zone, sub-zone, and title fields from admission management because we no longer need them
-- [x] Resolve the undefined `$isPlatformAdmin` warning in the user-control screen and remove the redundant zone/sub-zone detection fields for member-based account assignment
-- [x] Start full payment integration across the project while keeping offline recording available as a fallback
-- [x] Add event payment support where bookings are not free, using Paystack
-- [x] Add the system notification bell icon and notification state
-- [x] User control should be member based and the zone and sub zone field should be taken out and instead detect so if i enter delusumbo@gmail.com as email and i pick zonal admin we should already know he's zone and subzone.
-- [x] Bulk upload applicants should be in admission instead
+Fatal error: Uncaught ArgumentCountError: The number of elements in the type definition string must match the number of bind variables in C:\xampp\htdocs\associa8\admin\proc-update-admission-status.php:202 Stack trace: #0 C:\xampp\htdocs\associa8\admin\proc-update-admission-status.php(202): mysqli_stmt_bind_param(Object(mysqli_stmt), 'issssssss', 1, 'ASC-008', 'guye', 'Chuka Eze', 'guye@gmail.com', '$2y$10$jNn2ioja...', '80783231', 'ASC-008', 'active', '2026-11-13') #1 {main} thrown in C:\xampp\htdocs\associa8\admin\proc-update-admission-status.php on line 202
+
+- This is the error am getting when i try adding admitting applicant directly to members without cbt
+
+  $db_name = "aledoypr_associa8";
+  $db_user = "aledoypr_associa8";
+  $db_password = "Associa8_234";

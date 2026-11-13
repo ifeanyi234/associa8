@@ -32,7 +32,6 @@ $levyId = filter_var($_POST['levy_id'] ?? null, FILTER_VALIDATE_INT);
 if ($memberId < 1 || $orgId < 1 || !in_array($type, ['membership_dues', 'levy'], true)) {
     memberPaymentRedirect('error', 'Choose a valid payment type.');
 }
-
 $memberStmt = mysqli_prepare($conn, 'SELECT email FROM members WHERE id = ? AND org_id = ? AND status <> ? LIMIT 1');
 if (!$memberStmt) {
     error_log('Member payment profile query could not be prepared: ' . mysqli_error($conn));
@@ -62,6 +61,19 @@ if ($type === 'membership_dues') {
         memberPaymentRedirect('error', 'Your dues balance could not be loaded. Please try again later.');
     }
     $amount = round((float) $dues['outstanding'], 2);
+    $amountInput = $_POST['amount'] ?? null;
+    if (!is_string($amountInput) || !preg_match('/^(0|[1-9][0-9]{0,9})(?:\.([0-9]{1,2}))?$/D', $amountInput, $amountParts)) {
+        memberPaymentRedirect('error', 'Enter a valid amount to pay.');
+    }
+    $amountKobo = ((int) $amountParts[1] * 100) + (int) str_pad($amountParts[2] ?? '', 2, '0');
+    $outstandingKobo = (int) round($amount * 100);
+    if ($amountKobo < 1) {
+        memberPaymentRedirect('error', 'Enter an amount greater than zero.');
+    }
+    if ($amountKobo > $outstandingKobo) {
+        memberPaymentRedirect('error', 'The amount cannot be more than your outstanding dues.');
+    }
+    $amount = $amountKobo / 100;
 } else {
     if (!$levyId || $levyId < 1 || !admin_finance_levies_available($conn)) {
         memberPaymentRedirect('error', 'Choose a valid assigned levy.');
@@ -94,9 +106,9 @@ if ($type === 'membership_dues') {
     }
     $amount = round(max(0.0, (float) $levy['amount'] - (float) $levy['paid_amount']), 2);
     $levyIdValue = $levyId;
+    $amountKobo = (int) round($amount * 100);
 }
 
-$amountKobo = (int) round($amount * 100);
 if ($amountKobo < 1 || $amount > 9999999999.99) {
     memberPaymentRedirect('error', 'There is no outstanding balance to pay.');
 }

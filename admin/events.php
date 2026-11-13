@@ -14,7 +14,7 @@ unset($_SESSION['event_notice']);
 
 $stmt = mysqli_prepare(
     $conn,
-    "SELECT e.id, e.title, e.event_type, e.event_date, e.event_time, e.venue, e.capacity, e.status,
+    "SELECT e.id, e.title, e.event_type, e.event_date, e.event_time, e.venue, e.capacity, e.booking_fee, e.status,
             (SELECT COUNT(*) FROM event_rsvps r WHERE r.event_id = e.id AND r.status = 'booked') AS booked_count,
             (SELECT COUNT(*) FROM event_rsvps r WHERE r.event_id = e.id AND r.status = 'waitlisted') AS waitlist_count
      FROM events e
@@ -87,8 +87,8 @@ $nowInEventTimezone = new DateTimeImmutable('now', $eventTimezone);
             <a class="btn-navy-filled" href="add-event.php"><i class="fa-solid fa-calendar-plus"></i> Create Event</a>
           </div>
 
-          <?php if (is_array($notice) && ($notice['type'] ?? '') !== 'success'): ?>
-            <div class="inline-form-message error" role="status">
+          <?php if (is_array($notice)): ?>
+            <div data-app-modal-notice data-notice-type="<?php echo ($notice['type'] ?? '') === 'success' ? 'success' : 'error'; ?>" data-notice-title="<?php echo ($notice['type'] ?? '') === 'success' ? 'Event updated' : 'Event issue'; ?>" hidden>
               <?php echo htmlspecialchars((string) ($notice['text'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>
             </div>
           <?php endif; ?>
@@ -123,6 +123,7 @@ $nowInEventTimezone = new DateTimeImmutable('now', $eventTimezone);
                         <td style="padding: 1rem;">
                           <strong><?php echo htmlspecialchars($event['title'], ENT_QUOTES, 'UTF-8'); ?></strong>
                           <div style="color: #64748b;"><?php echo htmlspecialchars($event['event_type'] ?: 'Event', ENT_QUOTES, 'UTF-8'); ?></div>
+                          <div style="color: #64748b;"><?php echo (float) $event['booking_fee'] > 0 ? 'Paid · NGN ' . number_format((float) $event['booking_fee'], 2) : 'Free'; ?></div>
                         </td>
                         <td style="padding: 1rem;">
                           <?php echo htmlspecialchars(date('D, d M Y', strtotime($event['event_date'])), ENT_QUOTES, 'UTF-8'); ?>
@@ -136,12 +137,24 @@ $nowInEventTimezone = new DateTimeImmutable('now', $eventTimezone);
                         <td style="padding: 1rem;"><?php echo htmlspecialchars(ucfirst($event['status']), ENT_QUOTES, 'UTF-8'); ?></td>
                         <td style="padding: 1rem;">
                           <?php if ($event['status'] === 'scheduled'): ?>
-                            <form action="proc-event-action.php" method="post" data-app-modal-confirm="Cancel this event? Members will no longer be able to book it." data-confirm-title="Cancel event">
-                              <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['event_csrf'], ENT_QUOTES, 'UTF-8'); ?>" />
-                              <input type="hidden" name="event_id" value="<?php echo (int) $event['id']; ?>" />
-                              <input type="hidden" name="action" value="cancel" />
-                              <button class="btn-navy-outline" type="submit">Cancel event</button>
-                            </form>
+                            <div class="dropdown event-actions">
+                              <button class="btn-action-trigger" type="button" aria-label="Event actions" aria-expanded="false">
+                                <i class="fa-solid fa-ellipsis"></i>
+                              </button>
+                              <div class="dropdown-menu">
+                                <a class="dropdown-item" href="add-event.php?id=<?php echo (int) $event['id']; ?>">
+                                  <i class="fa-solid fa-pen-to-square"></i> Edit event
+                                </a>
+                                <form action="proc-event-action.php" method="post" data-app-modal-confirm="Cancel this event? Members will no longer be able to book it." data-confirm-title="Cancel event">
+                                  <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['event_csrf'], ENT_QUOTES, 'UTF-8'); ?>" />
+                                  <input type="hidden" name="event_id" value="<?php echo (int) $event['id']; ?>" />
+                                  <input type="hidden" name="action" value="cancel" />
+                                  <button class="dropdown-item danger-item" type="submit">
+                                    <i class="fa-solid fa-ban"></i> Cancel event
+                                  </button>
+                                </form>
+                              </div>
+                            </div>
                           <?php else: ?>—<?php endif; ?>
                         </td>
                       </tr>
@@ -153,17 +166,6 @@ $nowInEventTimezone = new DateTimeImmutable('now', $eventTimezone);
           <?php endif; ?>
         </div>
         <?php include('inc/footer.php'); ?>
-        <?php if (is_array($notice) && ($notice['type'] ?? '') === 'success'): ?>
-          <script>
-            document.addEventListener("DOMContentLoaded", () => {
-              window.AppModal?.open({
-                type: "success",
-                heading: "Success",
-                body: <?php echo json_encode((string) ($notice['text'] ?? ''), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?>,
-              });
-            });
-          </script>
-        <?php endif; ?>
       </main>
     </div>
     <script src="../js/admin-sidebar.js"></script>
@@ -180,6 +182,60 @@ $nowInEventTimezone = new DateTimeImmutable('now', $eventTimezone);
         background: #fee2e2;
         border: 1px solid #fecaca;
       }
+      .event-actions .btn-action-trigger {
+        display: inline-grid;
+        width: 2rem;
+        height: 2rem;
+        padding: 0;
+        place-items: center;
+        border: 1px solid transparent;
+        border-radius: 50%;
+      }
+      .event-actions .btn-action-trigger:hover,
+      .event-actions.show .btn-action-trigger {
+        color: var(--primary-blue, #2563eb);
+        background: #eff6ff;
+        border-color: #bfdbfe;
+      }
     </style>
+    <script>
+      window.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.event-actions').forEach((dropdown) => {
+          const trigger = dropdown.querySelector('.btn-action-trigger');
+          const menu = dropdown.querySelector('.dropdown-menu');
+
+          if (!trigger || !menu) {
+            return;
+          }
+
+          menu.addEventListener('click', (event) => event.stopPropagation());
+
+          trigger.addEventListener('click', (event) => {
+            event.stopPropagation();
+            document.querySelectorAll('.event-actions.show').forEach((openDropdown) => {
+              if (openDropdown !== dropdown) {
+                openDropdown.classList.remove('show');
+                const openTrigger = openDropdown.querySelector('.btn-action-trigger');
+                if (openTrigger) {
+                  openTrigger.setAttribute('aria-expanded', 'false');
+                }
+              }
+            });
+            const isOpen = dropdown.classList.toggle('show');
+            trigger.setAttribute('aria-expanded', String(isOpen));
+          });
+        });
+
+        document.addEventListener('click', () => {
+          document.querySelectorAll('.event-actions.show').forEach((dropdown) => {
+            dropdown.classList.remove('show');
+            const trigger = dropdown.querySelector('.btn-action-trigger');
+            if (trigger) {
+              trigger.setAttribute('aria-expanded', 'false');
+            }
+          });
+        });
+      });
+    </script>
   </body>
 </html>

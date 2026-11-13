@@ -52,6 +52,16 @@ document.addEventListener("DOMContentLoaded", () => {
     dialog.focus();
   };
 
+  const notice = document.querySelector("[data-app-modal-notice]");
+  if (notice) {
+    const type = notice.dataset.noticeType === "success" ? "success" : "error";
+    open({
+      type,
+      heading: notice.dataset.noticeTitle || (type === "success" ? "Success" : "Something went wrong"),
+      body: notice.textContent.trim(),
+    });
+  }
+
   closeButtons.forEach((button) => button.addEventListener("click", close));
   confirmButton.addEventListener("click", () => {
     if (confirmAction) confirmAction();
