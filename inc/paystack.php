@@ -1,10 +1,43 @@
 <?php
 
+function associa8_paystack_local_config(): array
+{
+    static $loaded = false;
+    static $config = [];
+    if ($loaded) {
+        return $config;
+    }
+    $loaded = true;
+
+    $documentRoot = $_SERVER['DOCUMENT_ROOT'] ?? '';
+    if (!is_string($documentRoot) || $documentRoot === '') {
+        return $config;
+    }
+
+    $configPath = dirname(rtrim($documentRoot, '/\\')) . DIRECTORY_SEPARATOR . 'associa8-paystack.php';
+    if (!is_file($configPath)) {
+        return $config;
+    }
+
+    $localConfig = require $configPath;
+    if (!is_array($localConfig)) {
+        error_log('The private Paystack configuration must return an array.');
+        return $config;
+    }
+
+    $config = $localConfig;
+    return $config;
+}
+
 function associa8_paystack_secret(): string
 {
     $secret = getenv('ASSOCIA8_PAYSTACK_SECRET') ?: getenv('PAYSTACK_SECRET_KEY') ?: '';
     if ($secret === '' && isset($_ENV['ASSOCIA8_PAYSTACK_SECRET'])) {
         $secret = (string) $_ENV['ASSOCIA8_PAYSTACK_SECRET'];
+    }
+    if ($secret === '') {
+        $localConfig = associa8_paystack_local_config();
+        $secret = is_string($localConfig['secret'] ?? null) ? $localConfig['secret'] : '';
     }
 
     return trim($secret);
@@ -15,6 +48,10 @@ function associa8_paystack_public_key(): string
     $publicKey = getenv('ASSOCIA8_PAYSTACK_PUBLIC') ?: getenv('PAYSTACK_PUBLIC_KEY') ?: '';
     if ($publicKey === '' && isset($_ENV['ASSOCIA8_PAYSTACK_PUBLIC'])) {
         $publicKey = (string) $_ENV['ASSOCIA8_PAYSTACK_PUBLIC'];
+    }
+    if ($publicKey === '') {
+        $localConfig = associa8_paystack_local_config();
+        $publicKey = is_string($localConfig['public'] ?? null) ? $localConfig['public'] : '';
     }
 
     return trim($publicKey);
