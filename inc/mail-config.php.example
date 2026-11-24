@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/env.php';
+
 $mailHost = getenv('ASSOCIA8_MAIL_HOST') ?: '';
 $mailUsername = getenv('ASSOCIA8_MAIL_USERNAME') ?: '';
 $mailPassword = getenv('ASSOCIA8_MAIL_PASSWORD') ?: '';

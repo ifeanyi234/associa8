@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/env.php';
+
 $host = getenv('ASSOCIA8_DB_HOST') ?: 'localhost';
 $db_name = getenv('ASSOCIA8_DB_NAME');
 $db_user = getenv('ASSOCIA8_DB_USER');

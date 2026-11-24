@@ -20,6 +20,6 @@ admin/uploads/cbt-questions/*
 Thumbs.db
 .vscode/
 
-# Local env files if you ever add one
+# Local environment secrets
 .env
 .env.local

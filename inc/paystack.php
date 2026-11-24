@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/env.php';
 
 function associa8_paystack_local_config(): array
 {
