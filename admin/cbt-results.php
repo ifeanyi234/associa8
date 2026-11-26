@@ -1,16 +1,19 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 
 $adminRole = $_SESSION['admin_role'] ?? 'admin';
 $orgId = isset($_SESSION['org_id']) && $_SESSION['org_id'] !== null ? (int) $_SESSION['org_id'] : null;
 
 $resultsSql = "SELECT r.id, r.score, r.status, r.taken_at, COALESCE(m.first_name, SUBSTRING_INDEX(a.applicant_name, ' ', 1)) AS first_name, COALESCE(m.last_name, TRIM(SUBSTRING(a.applicant_name, LENGTH(SUBSTRING_INDEX(a.applicant_name, ' ', 1)) + 1))) AS last_name, COALESCE(m.email, a.email) AS email, COALESCE(m.phone, a.phone) AS phone, e.title AS exam_title FROM cbt_results r LEFT JOIN members m ON m.id = r.member_id AND m.org_id = r.org_id LEFT JOIN admissions a ON a.id = r.admission_id AND a.org_id = r.org_id INNER JOIN cbt_exams e ON e.id = r.exam_id AND e.org_id = r.org_id";
+$resultsSqlParams = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $resultsSql .= " WHERE r.org_id = " . (int) $orgId;
+  $resultsSql .= " WHERE r.org_id = ?";
+  $resultsSqlParams[] = (int) $orgId;
 }
 $resultsSql .= " ORDER BY r.taken_at DESC";
-$resultsResult = mysqli_query($conn, $resultsSql);
+$resultsResult = db_query($conn, $resultsSql, $resultsSqlParams);
 
 $results = [];
 if (!$resultsResult) {
@@ -54,6 +57,7 @@ while ($result = mysqli_fetch_assoc($resultsResult)) {
     <!-- Admin Dashboard CSS -->
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <!-- Preloader -->
@@ -80,7 +84,7 @@ while ($result = mysqli_fetch_assoc($resultsResult)) {
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
 
             <button class="notification-btn" aria-label="Notifications">
@@ -225,6 +229,6 @@ while ($result = mysqli_fetch_assoc($resultsResult)) {
         }
       });
     </script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

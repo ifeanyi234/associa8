@@ -1,9 +1,10 @@
 <?php
 require_once 'inc/auth.php';
 require_once '../inc/db.php';
+require_once '../inc/db-query.php';
 
 $orgId = isset($_SESSION['org_id']) ? (int) $_SESSION['org_id'] : 0;
-$scopeSql = 'm.org_id = ' . $orgId;
+$scopeSql = 'm.org_id = ?';
 $members = [];
 $oldStatuses = $_SESSION['attendance_old_statuses'] ?? [];
 if (!is_array($oldStatuses)) {
@@ -17,12 +18,13 @@ if (empty($_SESSION['attendance_csrf'])) {
     $_SESSION['attendance_csrf'] = bin2hex(random_bytes(32));
 }
 
-$memberResult = mysqli_query(
+$memberResult = db_query(
     $conn,
     "SELECT m.id, m.member_code, m.first_name, m.last_name
      FROM members m
      WHERE $scopeSql
-     ORDER BY m.first_name, m.last_name"
+     ORDER BY m.first_name, m.last_name",
+    [$orgId]
 );
 if ($memberResult) {
     while ($member = mysqli_fetch_assoc($memberResult)) {
@@ -46,6 +48,7 @@ if ($memberResult) {
     <link rel="shortcut icon" href="../images/fav-logo.png" type="image/x-icon" />
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('inc/preloader.php'); ?>
@@ -145,7 +148,7 @@ if ($memberResult) {
         <?php include('inc/footer.php'); ?>
       </main>
     </div>
-    <script src="../js/admin-sidebar.js"></script>
+    <script src="../js/admin-sidebar.js?v=20261124-1"></script>
     <script>
       const attendanceMemberSearch = document.getElementById('attendanceMemberSearch');
       attendanceMemberSearch?.addEventListener('input', () => {
@@ -155,6 +158,6 @@ if ($memberResult) {
         });
       });
     </script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

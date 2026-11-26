@@ -1,6 +1,7 @@
 <?php
 require_once 'inc/auth.php';
 require_once '../inc/db.php';
+require_once '../inc/db-query.php';
 require_once __DIR__ . '/inc/finance-levies.php';
 
 $adminRole = (string) ($_SESSION['admin_role'] ?? '');
@@ -9,7 +10,7 @@ if (!in_array($adminRole, ['admin', 'super_admin'], true)) {
 }
 
 $orgId = (int) ($_SESSION['org_id'] ?? 0);
-$memberScope = 'org_id = ' . $orgId;
+$memberScope = 'org_id = ?';
 $members = [];
 $levyOptions = [];
 $levySchemaAvailable = admin_finance_levies_available($conn);
@@ -20,12 +21,13 @@ if (empty($_SESSION['finance_csrf'])) {
     $_SESSION['finance_csrf'] = bin2hex(random_bytes(32));
 }
 
-$memberResult = mysqli_query(
+$memberResult = db_query(
     $conn,
     "SELECT id, member_code, first_name, last_name
      FROM members
      WHERE $memberScope
-     ORDER BY first_name, last_name"
+     ORDER BY first_name, last_name",
+    [(int) $orgId]
 );
 if ($memberResult) {
     while ($member = mysqli_fetch_assoc($memberResult)) {
@@ -36,9 +38,9 @@ if ($memberResult) {
     $notice = ['type' => 'error', 'text' => 'Member list could not be loaded. Please try again later.'];
 }
 
-$levyScope = 'l.org_id = ' . $orgId;
+$levyScope = 'l.org_id = ?';
 if ($levySchemaAvailable) {
-    $levyResult = mysqli_query(
+    $levyResult = db_query(
         $conn,
         "SELECT ml.levy_id, ml.member_id, l.title, l.due_date, ml.amount,
                 GREATEST(ml.amount - COALESCE(SUM(ft.amount), 0), 0) AS outstanding
@@ -51,7 +53,8 @@ if ($levySchemaAvailable) {
          WHERE $levyScope
          GROUP BY ml.levy_id, ml.member_id, l.title, l.due_date, ml.amount
          HAVING outstanding > 0
-         ORDER BY l.due_date, l.title"
+         ORDER BY l.due_date, l.title",
+        [(int) $orgId]
     );
     if ($levyResult) {
         while ($levy = mysqli_fetch_assoc($levyResult)) {
@@ -76,6 +79,7 @@ if ($levySchemaAvailable) {
     <link rel="shortcut icon" href="../images/fav-logo.png" type="image/x-icon" />
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('inc/preloader.php'); ?>
@@ -204,8 +208,8 @@ if ($levySchemaAvailable) {
         <?php include('inc/footer.php'); ?>
       </main>
     </div>
-    <script src="../js/admin-sidebar.js"></script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/admin-sidebar.js?v=20261124-1"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
     <script>
       const paymentType = document.getElementById("type");
       const paymentMember = document.getElementById("member_id");

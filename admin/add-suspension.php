@@ -1,9 +1,12 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 $type = $_GET['type'] ?? 'suspension';
 $type = in_array($type, ['suspension', 'reinstatement'], true) ? $type : 'suspension';
-$membersResult = mysqli_query($conn, "SELECT id, member_code, first_name, last_name, status FROM members ORDER BY first_name, last_name");
+// Only list members from the signed-in admin's own association.
+$orgId = isset($_SESSION['org_id']) && $_SESSION['org_id'] !== null ? (int) $_SESSION['org_id'] : 0;
+$membersResult = db_query($conn, "SELECT id, member_code, first_name, last_name, status FROM members WHERE org_id = ? ORDER BY first_name, last_name", [$orgId]);
 ?>
 <!doctype html>
 <html lang="en">
@@ -19,6 +22,7 @@ $membersResult = mysqli_query($conn, "SELECT id, member_code, first_name, last_n
     <link rel="shortcut icon" href="../images/fav-logo.png" type="image/x-icon" />
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('inc/preloader.php'); ?>
@@ -40,7 +44,7 @@ $membersResult = mysqli_query($conn, "SELECT id, member_code, first_name, last_n
             <div class="header-search">
 <i class="fa-solid fa-magnifying-glass header-search-icon">
 </i>
-<input type="text" placeholder="Search...." />
+<input type="text" placeholder="Search this page…" aria-label="Search this page" />
 </div>
             <button class="notification-btn" aria-label="Notifications" type="button">
 <i class="fa-solid fa-bell">
@@ -134,7 +138,7 @@ $membersResult = mysqli_query($conn, "SELECT id, member_code, first_name, last_n
         <?php include('inc/footer.php'); ?>
       </main>
     </div>
-    <script src="../js/admin-sidebar.js">
+    <script src="../js/admin-sidebar.js?v=20261124-1">
 </script>
     <script>
       window.addEventListener("DOMContentLoaded", () => {
@@ -151,7 +155,7 @@ $membersResult = mysqli_query($conn, "SELECT id, member_code, first_name, last_n
         window.history.replaceState({}, document.title, window.location.pathname + `?type=<?php echo $type; ?>`);
       });
     </script>
-    <script src="../js/preloader.js">
+    <script src="../js/preloader.js?v=20261124-1">
 </script>
   </body>
 </html>

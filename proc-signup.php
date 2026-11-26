@@ -1,35 +1,45 @@
 <?php
 require_once "inc/db.php";
+require_once "inc/db-query.php";
 
 function field($key) {
-    return isset($_POST[$key]) ? trim($_POST[$key]) : '';
+    return isset($_POST[$key]) ? trim((string) $_POST[$key]) : '';
 }
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     // 1. Organization Data
-    $orgName = mysqli_real_escape_string($conn, field('orgName'));
-    $orgType = mysqli_real_escape_string($conn, field('orgType'));
-    $orgEmail = mysqli_real_escape_string($conn, field('orgEmail'));
-    $orgPhone = mysqli_real_escape_string($conn, field('orgPhone'));
-    $orgCountry = mysqli_real_escape_string($conn, field('orgCountry'));
-    $orgState = mysqli_real_escape_string($conn, field('orgState'));
-    $orgPricing = mysqli_real_escape_string($conn, field('orgPricing'));
-    $orgMembers = (int)field('orgMembers');
+    $orgName = field('orgName');
+    $orgType = field('orgType');
+    $orgEmail = field('orgEmail');
+    $orgPhone = field('orgPhone');
+    $orgCountry = field('orgCountry');
+    $orgState = field('orgState');
+    $orgPricing = field('orgPricing');
+    $orgMembers = (int) field('orgMembers');
 
     // 2. Admin Data
-    $adminFirstName = mysqli_real_escape_string($conn, field('adminFirstName'));
-    $adminLastName = mysqli_real_escape_string($conn, field('adminLastName'));
-    $adminEmail = mysqli_real_escape_string($conn, field('adminEmail'));
-    $adminPhone = mysqli_real_escape_string($conn, field('adminPhone'));
-    $adminJobTitle = mysqli_real_escape_string($conn, field('adminJobTitle'));
-    $adminRole = mysqli_real_escape_string($conn, field('adminRole'));
+    $adminFirstName = field('adminFirstName');
+    $adminLastName = field('adminLastName');
+    $adminEmail = field('adminEmail');
+    $adminPhone = field('adminPhone');
+    $adminJobTitle = field('adminJobTitle');
+    $adminRole = field('adminRole');
 
     // 3. Account Data
-    $accUsername = mysqli_real_escape_string($conn, field('accUsername'));
+    $accUsername = field('accUsername');
     $accPassword = field('accPassword');
     $accConfirm = field('accConfirmPassword');
-    $accOtp = mysqli_real_escape_string($conn, field('accOtp'));
+    $accOtp = field('accOtp');
+
+    if ($orgName === '' || $orgEmail === '' || $adminEmail === '' || $accUsername === '' || $accPassword === '') {
+        header("Location: signup.php?status=error&msg=" . urlencode("Please complete all required fields."));
+        exit;
+    }
+    if (!filter_var($orgEmail, FILTER_VALIDATE_EMAIL) || !filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
+        header("Location: signup.php?status=error&msg=" . urlencode("Please enter valid email addresses."));
+        exit;
+    }
 
     // Validate Password Match
     if ($accPassword !== $accConfirm) {
@@ -38,23 +48,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 
     // Check duplicates before inserting anything
-    $orgEmail_check = "SELECT * FROM `org-info` WHERE email = '$orgEmail' LIMIT 1";
-    $result_org = mysqli_query($conn, $orgEmail_check);
-    if ($result_org && mysqli_num_rows($result_org) > 0) {
+    if (db_fetch_one($conn, "SELECT id FROM `org-info` WHERE email = ? LIMIT 1", [$orgEmail])) {
         header("Location: signup.php?status=error&msg=" . urlencode("An Organization with this email already exists."));
         exit;
     }
 
-    $adminEmail_check = "SELECT * FROM `admin-info` WHERE email = '$adminEmail' LIMIT 1";
-    $result_admin = mysqli_query($conn, $adminEmail_check);
-    if ($result_admin && mysqli_num_rows($result_admin) > 0) {
+    if (db_fetch_one($conn, "SELECT id FROM `admin-info` WHERE email = ? LIMIT 1", [$adminEmail])) {
         header("Location: signup.php?status=error&msg=" . urlencode("An admin with this email already exists."));
         exit;
     }
 
-    $username_check = "SELECT * FROM `acc-info` WHERE username = '$accUsername' LIMIT 1";
-    $result_username = mysqli_query($conn, $username_check);
-    if ($result_username && mysqli_num_rows($result_username) > 0) {
+    if (db_fetch_one($conn, "SELECT id FROM `acc-info` WHERE username = ? LIMIT 1", [$accUsername])) {
         header("Location: signup.php?status=error&msg=" . urlencode("Username already exists."));
         exit;
     }
@@ -65,9 +69,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     mysqli_begin_transaction($conn);
 
     // Insert into `org-info`
-    $sql_org = "INSERT INTO `org-info` (`name`, `type`, `email`, `phone`, `country`, `state`, `pricing`, `total-members`) 
-                VALUES ('$orgName', '$orgType', '$orgEmail', '$orgPhone', '$orgCountry', '$orgState', '$orgPricing', '$orgMembers')";
-    $query_org = mysqli_query($conn, $sql_org);
+    $query_org = db_query(
+        $conn,
+        "INSERT INTO `org-info` (`name`, `type`, `email`, `phone`, `country`, `state`, `pricing`, `total-members`)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        [$orgName, $orgType, $orgEmail, $orgPhone, $orgCountry, $orgState, $orgPricing, $orgMembers]
+    );
     if (!$query_org) {
         mysqli_rollback($conn);
         header("Location: signup.php?status=error&msg=" . urlencode("Something went wrong while creating your organization."));
@@ -76,9 +83,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $orgId = (int) mysqli_insert_id($conn);
 
     // Insert into `acc-info`
-    $sql_acc = "INSERT INTO `acc-info` (`org_id`, `username`, `password`, `otp`) 
-                VALUES ('$orgId', '$accUsername', '$hashedPassword', '$accOtp')";
-    $query_acc = mysqli_query($conn, $sql_acc);
+    $query_acc = db_query(
+        $conn,
+        "INSERT INTO `acc-info` (`org_id`, `username`, `password`, `otp`) VALUES (?, ?, ?, ?)",
+        [$orgId, $accUsername, $hashedPassword, $accOtp]
+    );
     if (!$query_acc) {
         mysqli_rollback($conn);
         header("Location: signup.php?status=error&msg=" . urlencode("Something went wrong while creating your account."));
@@ -87,9 +96,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $accId = (int) mysqli_insert_id($conn);
 
     // Insert into `admin-info`
-    $sql_admin = "INSERT INTO `admin-info` (`org_id`, `acc_id`, `first-name`, `last-name`, `email`, `phone`, `job-title`, `role`) 
-                  VALUES ('$orgId', '$accId', '$adminFirstName', '$adminLastName', '$adminEmail', '$adminPhone', '$adminJobTitle', '$adminRole')";
-    $query_admin = mysqli_query($conn, $sql_admin);
+    $query_admin = db_query(
+        $conn,
+        "INSERT INTO `admin-info` (`org_id`, `acc_id`, `first-name`, `last-name`, `email`, `phone`, `job-title`, `role`)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        [$orgId, $accId, $adminFirstName, $adminLastName, $adminEmail, $adminPhone, $adminJobTitle, $adminRole]
+    );
 
     if ($query_admin) {
         mysqli_commit($conn);
@@ -101,4 +113,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     header("Location: signup.php?status=error&msg=" . urlencode("Something went wrong. Please try again."));
     exit;
 }
-?>
+
+header("Location: signup.php");
+exit;

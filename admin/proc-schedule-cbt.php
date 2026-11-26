@@ -1,6 +1,7 @@
 <?php
 require_once 'inc/auth.php';
 require_once '../inc/db.php';
+require_once '../inc/db-query.php';
 require_once '../inc/admission-notifications.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -31,17 +32,21 @@ if (!$scheduledAt || $scheduledAt->format('Y-m-d\\TH:i') !== $scheduledInput || 
     exit;
 }
 
-$admissionSql = 'SELECT id, applicant_name, email, status, org_id FROM admissions WHERE id = ' . $admissionId;
-$examSql = "SELECT id, title, duration_minutes, status, org_id FROM cbt_exams WHERE id = " . $examId . " AND status = 'active' AND EXISTS (SELECT 1 FROM cbt_questions q WHERE q.exam_id = cbt_exams.id) AND NOT EXISTS (SELECT 1 FROM cbt_questions q WHERE q.exam_id = cbt_exams.id AND (q.question_text = '' OR q.option_a = '' OR q.option_b = '' OR q.option_c = '' OR q.option_d = '' OR q.correct_option NOT IN ('A','B','C','D','E') OR (q.correct_option = 'E' AND q.option_e = '')))";
+$admissionSql = 'SELECT id, applicant_name, email, status, org_id FROM admissions WHERE id = ?';
+$admissionSqlParams = [(int) $admissionId];
+$examSql = "SELECT id, title, duration_minutes, status, org_id FROM cbt_exams WHERE id = ? AND status = 'active' AND EXISTS (SELECT 1 FROM cbt_questions q WHERE q.exam_id = cbt_exams.id) AND NOT EXISTS (SELECT 1 FROM cbt_questions q WHERE q.exam_id = cbt_exams.id AND (q.question_text = '' OR q.option_a = '' OR q.option_b = '' OR q.option_c = '' OR q.option_d = '' OR q.correct_option NOT IN ('A','B','C','D','E') OR (q.correct_option = 'E' AND q.option_e = '')))";
+$examSqlParams = [(int) $examId];
 if ($adminRole !== 'super_admin') {
-    $admissionSql .= ' AND org_id = ' . (int) $orgId;
-    $examSql .= ' AND org_id = ' . (int) $orgId;
+    $admissionSql .= ' AND org_id = ?';
+    $admissionSqlParams[] = (int) $orgId;
+    $examSql .= ' AND org_id = ?';
+    $examSqlParams[] = (int) $orgId;
 }
 $admissionSql .= ' LIMIT 1';
 $examSql .= ' LIMIT 1';
 
-$admissionResult = mysqli_query($conn, $admissionSql);
-$examResult = mysqli_query($conn, $examSql);
+$admissionResult = db_query($conn, $admissionSql, $admissionSqlParams);
+$examResult = db_query($conn, $examSql, $examSqlParams);
 if (!$admissionResult || !$examResult) {
     error_log('CBT schedule lookup query failed: ' . mysqli_error($conn));
     header('Location: schedule-cbt.php?status=error&msg=' . urlencode('The CBT scheduling lookup failed. Check the database error log.'));

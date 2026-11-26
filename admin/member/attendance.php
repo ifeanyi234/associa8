@@ -1,6 +1,7 @@
 <?php
 require_once 'inc/auth.php';
 require_once '../../inc/db.php';
+require_once '../../inc/db-query.php';
 
 $memberId = (int) $_SESSION['member_id'];
 
@@ -10,7 +11,7 @@ $attendanceSummary = [
   'late' => 0,
   'absent' => 0,
 ];
-$attendanceSummaryResult = mysqli_query($conn, "SELECT status, COUNT(*) AS total FROM attendance_logs WHERE member_id = $memberId GROUP BY status");
+$attendanceSummaryResult = db_query($conn, "SELECT status, COUNT(*) AS total FROM attendance_logs WHERE member_id = ? GROUP BY status", [$memberId]);
 if ($attendanceSummaryResult) {
   while ($row = mysqli_fetch_assoc($attendanceSummaryResult)) {
     $status = $row['status'] ?? 'present';
@@ -107,6 +108,7 @@ $attendanceRate = $attendanceSummary['total'] > 0 ? round(($attendanceSummary['p
     />
     <link rel="stylesheet" href="../../css/preloader.css" />
     <link rel="stylesheet" href="../../css/dashboard.css?v=20261019-member-history-square-1" />
+    <link rel="stylesheet" href="../../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('../inc/preloader.php') ?>
@@ -132,7 +134,7 @@ $attendanceRate = $attendanceSummary['total'] > 0 ? round(($attendanceSummary['p
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
 
             <button class="notification-btn" aria-label="Notifications">
@@ -312,6 +314,6 @@ $attendanceRate = $attendanceSummary['total'] > 0 ? round(($attendanceSummary['p
         }
       });
     </script>
-    <script src="../../js/preloader.js"></script>
+    <script src="../../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

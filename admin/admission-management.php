@@ -1,6 +1,7 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 
 $adminRole = $_SESSION['admin_role'] ?? 'admin';
 $orgId = isset($_SESSION['org_id']) && $_SESSION['org_id'] !== null ? (int) $_SESSION['org_id'] : null;
@@ -11,11 +12,13 @@ if (empty($_SESSION['admission_status_csrf'])) {
 }
 
 $admissionStatsSql = "SELECT status, COUNT(*) AS total FROM admissions";
+$admissionStatsSqlParams = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $admissionStatsSql .= " WHERE org_id = " . (int) $orgId;
+  $admissionStatsSql .= " WHERE org_id = ?";
+  $admissionStatsSqlParams[] = (int) $orgId;
 }
 $admissionStatsSql .= " GROUP BY status";
-$admissionStatsResult = mysqli_query($conn, $admissionStatsSql);
+$admissionStatsResult = db_query($conn, $admissionStatsSql, $admissionStatsSqlParams);
 $admissionStats = ['pending' => 0, 'under_review' => 0, 'approved' => 0, 'rejected' => 0];
 
 if ($admissionStatsResult) { 
@@ -25,11 +28,13 @@ if ($admissionStatsResult) {
 }
 
 $admissionsSql = "SELECT a.id, a.org_id, a.application_number, a.applicant_name, a.email, a.guarantor_name, a.guarantor_relationship, a.status, a.applied_at, r.score, r.status AS result_status FROM admissions a LEFT JOIN cbt_results r ON r.admission_id = a.id AND r.org_id = a.org_id";
+$admissionsSqlParams = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $admissionsSql .= " WHERE a.org_id = " . (int) $orgId;
+  $admissionsSql .= " WHERE a.org_id = ?";
+  $admissionsSqlParams[] = (int) $orgId;
 }
 $admissionsSql .= " ORDER BY applied_at DESC";
-$admissionsResult = mysqli_query($conn, $admissionsSql);
+$admissionsResult = db_query($conn, $admissionsSql, $admissionsSqlParams);
 
 $admissions = [];
 if ($admissionsResult) { 
@@ -39,11 +44,13 @@ if ($admissionsResult) {
 }
 
 $activeExamsSql = "SELECT e.id, e.title, e.duration_minutes, e.pass_mark FROM cbt_exams e WHERE e.status = 'active' AND EXISTS (SELECT 1 FROM cbt_questions q WHERE q.exam_id = e.id) AND NOT EXISTS (SELECT 1 FROM cbt_questions q WHERE q.exam_id = e.id AND (q.question_text = '' OR q.option_a = '' OR q.option_b = '' OR q.option_c = '' OR q.option_d = '' OR q.correct_option NOT IN ('A','B','C','D','E') OR (q.correct_option = 'E' AND q.option_e = '')) )";
+$activeExamsSqlParams = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $activeExamsSql .= ' AND e.org_id = ' . (int) $orgId;
+  $activeExamsSql .= ' AND e.org_id = ?';
+  $activeExamsSqlParams[] = (int) $orgId;
 }
 $activeExamsSql .= ' ORDER BY e.title';
-$activeExamsResult = mysqli_query($conn, $activeExamsSql);
+$activeExamsResult = db_query($conn, $activeExamsSql, $activeExamsSqlParams);
 $activeExams = [];
 if ($activeExamsResult) {
   while ($exam = mysqli_fetch_assoc($activeExamsResult)) {
@@ -83,6 +90,7 @@ if ($activeExamsResult) {
     <!-- Admin Dashboard CSS -->
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
     <style>
       .admission-actions .dropdown-field {
         padding: 0.5rem 0.6rem 0.35rem;
@@ -150,7 +158,7 @@ if ($activeExamsResult) {
           <div class="header-right">
             <div class="header-search" style="border-right: 1px solid #e2e8f0; padding-right: 12px;">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
 
             <button class="notification-btn" aria-label="Notifications">
@@ -558,6 +566,6 @@ if ($activeExamsResult) {
         }
       });
     </script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

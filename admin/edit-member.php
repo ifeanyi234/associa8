@@ -1,6 +1,7 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 require_once __DIR__ . '/inc/scope.php';
 
 $memberId = (int) ($_GET['id'] ?? 0);
@@ -11,7 +12,7 @@ if (empty($scopeContext['valid'])) {
     admin_render_access_denied('Your account does not have a valid zone or sub-zone assignment.');
 }
 $memberScope = admin_scope_sql('m', $scopeContext);
-$memberResult = mysqli_query($conn, 'SELECT m.id, m.org_id, m.member_code, m.first_name, m.last_name, m.email, m.phone, m.title_id, m.zone_id, m.subzone_id, m.joined_date, m.status FROM members m WHERE m.id = ' . $memberId . ($adminRole === 'super_admin' ? '' : ' AND m.org_id = ' . (int) $orgId) . $memberScope . ' LIMIT 1');
+$memberResult = db_query($conn, 'SELECT m.id, m.org_id, m.member_code, m.first_name, m.last_name, m.email, m.phone, m.title_id, m.zone_id, m.subzone_id, m.joined_date, m.status FROM members m WHERE m.id = ?' . ($adminRole === 'super_admin' ? '' : ' AND m.org_id = ?') . $memberScope . ' LIMIT 1', $adminRole === 'super_admin' ? [$memberId] : [$memberId, (int) $orgId]);
 if (!$memberResult) {
     error_log('Member edit lookup failed: ' . mysqli_error($conn));
     http_response_code(500);
@@ -22,11 +23,14 @@ if (!$member) {
     header('Location: member-directory.php?status=error&msg=' . urlencode('The member could not be found.'));
     exit;
 }
-$zoneFilter = $scopeContext['zone_id'] !== null ? ' AND id = ' . (int) $scopeContext['zone_id'] : '';
-$subzoneZoneFilter = $scopeContext['zone_id'] !== null ? ' AND z.id = ' . (int) $scopeContext['zone_id'] : '';
-$subzoneFilter = $scopeContext['subzone_id'] !== null ? ' AND sz.id = ' . (int) $scopeContext['subzone_id'] : '';
-$titlesResult = mysqli_query($conn, 'SELECT id, title, scope, level FROM titles WHERE org_id = ' . (int) $member['org_id'] . ' ORDER BY scope, level, title');
-$zonesResult = mysqli_query($conn, 'SELECT id, name FROM zones WHERE org_id = ' . (int) $member['org_id'] . $zoneFilter . ' ORDER BY name');
+$memberOrgId = (int) $member['org_id'];
+$scopeZoneId = $scopeContext['zone_id'] !== null ? (int) $scopeContext['zone_id'] : null;
+$scopeSubzoneId = $scopeContext['subzone_id'] !== null ? (int) $scopeContext['subzone_id'] : null;
+$zoneFilter = $scopeZoneId !== null ? ' AND id = ?' : '';
+$subzoneZoneFilter = $scopeZoneId !== null ? ' AND z.id = ?' : '';
+$subzoneFilter = $scopeSubzoneId !== null ? ' AND sz.id = ?' : '';
+$titlesResult = db_query($conn, 'SELECT id, title, scope, level FROM titles WHERE org_id = ? ORDER BY scope, level, title', [$memberOrgId]);
+$zonesResult = db_query($conn, 'SELECT id, name FROM zones WHERE org_id = ?' . $zoneFilter . ' ORDER BY name', array_values(array_filter([$memberOrgId, $scopeZoneId], static fn ($v) => $v !== null)));
 if (!$titlesResult || !$zonesResult) {
     error_log('Member edit assignment options query failed: ' . mysqli_error($conn));
     http_response_code(500);
@@ -45,7 +49,7 @@ foreach ($zones as $zone) {
         break;
     }
 }
-$subzonesResult = mysqli_query($conn, 'SELECT sz.id, sz.zone_id, sz.name FROM subzones sz INNER JOIN zones z ON z.id = sz.zone_id WHERE z.org_id = ' . (int) $member['org_id'] . $subzoneZoneFilter . $subzoneFilter . ' ORDER BY sz.name');
+$subzonesResult = db_query($conn, 'SELECT sz.id, sz.zone_id, sz.name FROM subzones sz INNER JOIN zones z ON z.id = sz.zone_id WHERE z.org_id = ?' . $subzoneZoneFilter . $subzoneFilter . ' ORDER BY sz.name', array_values(array_filter([$memberOrgId, $scopeZoneId, $scopeSubzoneId], static fn ($v) => $v !== null)));
 if (!$subzonesResult) {
     error_log('Member edit sub-zone options query failed: ' . mysqli_error($conn));
     http_response_code(500);
@@ -72,6 +76,7 @@ $message = $_GET['msg'] ?? '';
   <link rel="shortcut icon" href="../images/fav-logo.png" type="image/x-icon" />
   <link rel="stylesheet" href="../css/preloader.css" />
   <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+  <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap" />
@@ -127,7 +132,7 @@ $message = $_GET['msg'] ?? '';
     <?php include('inc/footer.php'); ?>
   </main>
 </div>
-<script src="../js/admin-sidebar.js"></script>
+<script src="../js/admin-sidebar.js?v=20261124-1"></script>
 <script>
 const subzones = <?php echo json_encode($subzonesByZone, JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 const zoneSelect = document.getElementById('zoneId');
@@ -171,6 +176,6 @@ window.addEventListener('DOMContentLoaded', () => {
   window.history.replaceState({}, document.title, window.location.pathname);
 });
 </script>
-<script src="../js/preloader.js"></script>
+<script src="../js/preloader.js?v=20261124-1"></script>
 </body>
 </html>

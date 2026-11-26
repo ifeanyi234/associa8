@@ -14,6 +14,7 @@ $message = $_GET['msg'] ?? '';
     <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/theme.css?v=20261124-1" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <style>
       .cbt-code-page { min-height: 100vh; display: grid; place-items: center; padding: 2rem 1.5rem 4rem; background: #f8f9fc; }

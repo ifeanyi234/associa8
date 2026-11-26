@@ -75,6 +75,7 @@ $safe = static function ($value): string {
     <link rel="shortcut icon" href="../../images/fav-logo.png" type="image/x-icon" />
     <link rel="stylesheet" href="../../css/preloader.css" />
     <link rel="stylesheet" href="../../css/dashboard.css?v=20261009-member-settings-4" />
+    <link rel="stylesheet" href="../../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('../inc/preloader.php') ?>
@@ -93,7 +94,7 @@ $safe = static function ($value): string {
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
             <button class="notification-btn" aria-label="Notifications" type="button">
               <i class="fa-solid fa-bell"></i>
@@ -271,6 +272,6 @@ $safe = static function ($value): string {
         window.history.replaceState({}, document.title, window.location.pathname);
       });
     </script>
-    <script src="../../js/preloader.js"></script>
+    <script src="../../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

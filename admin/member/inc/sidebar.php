@@ -4,11 +4,7 @@
           <i class="fa-solid fa-xmark"></i>
         </button>
         <div class="sidebar-brand">
-          <img
-            src="../../images/brand-logo-dark.png"
-            alt="Brand Logo"
-            style="width: 30%; height: auto"
-          />
+          <a href="dashboard.php" aria-label="Associa8 dashboard"><img src="../../images/brand-logo-dark.png" alt="Associa8" class="sidebar-brand-logo" /></a>
         </div>
         <ul class="sidebar-menu">
           <li class="sidebar-item">

@@ -1,6 +1,7 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 
 $adminRole = $_SESSION['admin_role'] ?? 'admin';
 $orgId = isset($_SESSION['org_id']) && $_SESSION['org_id'] !== null ? (int) $_SESSION['org_id'] : null;
@@ -8,11 +9,13 @@ $orgId = isset($_SESSION['org_id']) && $_SESSION['org_id'] !== null ? (int) $_SE
 $page = max(1, (int) ($_GET['page'] ?? 1));
 $itemsPerPage = 10;
 $suspensionStatsSql = "SELECT status, COUNT(*) AS total FROM suspensions";
+$suspensionStatsSqlParams = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $suspensionStatsSql .= " WHERE org_id = " . (int) $orgId;
+  $suspensionStatsSql .= " WHERE org_id = ?";
+  $suspensionStatsSqlParams[] = (int) $orgId;
 }
 $suspensionStatsSql .= " GROUP BY status";
-$suspensionStatsResult = mysqli_query($conn, $suspensionStatsSql);
+$suspensionStatsResult = db_query($conn, $suspensionStatsSql, $suspensionStatsSqlParams);
 $suspensionStats = ['active' => 0, 'under_review' => 0, 'completed' => 0];
 if ($suspensionStatsResult) {
   while ($stat = mysqli_fetch_assoc($suspensionStatsResult)) {
@@ -20,20 +23,25 @@ if ($suspensionStatsResult) {
   }
 }
 $recordCountSql = "SELECT COUNT(*) AS total FROM suspensions";
+$recordCountSqlParams = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $recordCountSql .= " WHERE org_id = " . (int) $orgId;
+  $recordCountSql .= " WHERE org_id = ?";
+  $recordCountSqlParams[] = (int) $orgId;
 }
-$recordCountResult = mysqli_query($conn, $recordCountSql);
+$recordCountResult = db_query($conn, $recordCountSql, $recordCountSqlParams);
 $recordCount = $recordCountResult ? (int) mysqli_fetch_assoc($recordCountResult)['total'] : 0;
 $totalPages = max(1, (int) ceil($recordCount / $itemsPerPage));
 $page = min($page, $totalPages);
 $offset = ($page - 1) * $itemsPerPage;
 $recordsSql = "SELECT s.id, s.reason, s.action_type, s.status, s.action_date, m.first_name, m.last_name, m.member_code FROM suspensions s INNER JOIN members m ON m.id = s.member_id";
+$recordsSqlParams = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $recordsSql .= " WHERE s.org_id = " . (int) $orgId . " AND m.org_id = " . (int) $orgId;
+  $recordsSql .= " WHERE s.org_id = ? AND m.org_id = ?";
+  array_push($recordsSqlParams, (int) $orgId, (int) $orgId);
 }
-$recordsSql .= " ORDER BY s.action_date DESC, s.id DESC LIMIT $itemsPerPage OFFSET $offset";
-$recordsResult = mysqli_query($conn, $recordsSql);
+$recordsSql .= " ORDER BY s.action_date DESC, s.id DESC LIMIT ? OFFSET ?";
+array_push($recordsSqlParams, (int) $itemsPerPage, (int) $offset);
+$recordsResult = db_query($conn, $recordsSql, $recordsSqlParams);
 $suspensionRecords = [];
 if ($recordsResult) {
   while ($record = mysqli_fetch_assoc($recordsResult)) {
@@ -72,6 +80,7 @@ if ($recordsResult) {
     <!-- Admin Dashboard CSS -->
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     
@@ -97,7 +106,7 @@ if ($recordsResult) {
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
             <button class="notification-btn" aria-label="Notifications">
               <i class="fa-solid fa-bell"></i>
@@ -285,6 +294,6 @@ if ($recordsResult) {
         }
       });
     </script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

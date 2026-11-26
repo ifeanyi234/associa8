@@ -53,6 +53,7 @@ $nowInEventTimezone = new DateTimeImmutable('now', $eventTimezone);
     <link rel="shortcut icon" href="../images/fav-logo.png" type="image/x-icon" />
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261013-event-modal-sidebar-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('inc/preloader.php'); ?>
@@ -168,8 +169,8 @@ $nowInEventTimezone = new DateTimeImmutable('now', $eventTimezone);
         <?php include('inc/footer.php'); ?>
       </main>
     </div>
-    <script src="../js/admin-sidebar.js"></script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/admin-sidebar.js?v=20261124-1"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
     <style>
       .inline-form-message {
         margin-bottom: 1.25rem;

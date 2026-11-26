@@ -1,6 +1,7 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 
 $adminRole = $_SESSION['admin_role'] ?? 'admin';
 $orgId = isset($_SESSION['org_id']) && $_SESSION['org_id'] !== null ? (int) $_SESSION['org_id'] : null;
@@ -9,18 +10,22 @@ if (empty($_SESSION['title_delete_csrf'])) {
 }
 
 $titleCountSql = "SELECT COUNT(*) AS total FROM titles";
+$titleCountSqlParams = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $titleCountSql .= " WHERE org_id = " . (int) $orgId;
+  $titleCountSql .= " WHERE org_id = ?";
+  $titleCountSqlParams[] = (int) $orgId;
 }
-$titleCountResult = mysqli_query($conn, $titleCountSql);
+$titleCountResult = db_query($conn, $titleCountSql, $titleCountSqlParams);
 $titleCount = $titleCountResult ? (int) mysqli_fetch_assoc($titleCountResult)['total'] : 0;
 
 $titlesSql = "SELECT t.id, t.title, t.scope, t.level, t.description, COUNT(m.id) AS member_count FROM titles t LEFT JOIN members m ON m.title_id = t.id";
+$titlesSqlParams = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $titlesSql .= " WHERE t.org_id = " . (int) $orgId;
+  $titlesSql .= " WHERE t.org_id = ?";
+  $titlesSqlParams[] = (int) $orgId;
 }
 $titlesSql .= " GROUP BY t.id, t.title, t.scope, t.level, t.description ORDER BY FIELD(t.scope, 'hq', 'zone', 'subzone'), t.level ASC";
-$titlesResult = mysqli_query($conn, $titlesSql);
+$titlesResult = db_query($conn, $titlesSql, $titlesSqlParams);
 $titles = [];
 
 if ($titlesResult) {
@@ -60,6 +65,7 @@ if ($titlesResult) {
     <!-- Admin Dashboard CSS -->
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <!-- Preloader -->
@@ -90,7 +96,7 @@ if ($titlesResult) {
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
             <button class="notification-btn" aria-label="Notifications">
               <i class="fa-solid fa-bell"></i>
@@ -272,6 +278,6 @@ if ($titlesResult) {
         }
       });
     </script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

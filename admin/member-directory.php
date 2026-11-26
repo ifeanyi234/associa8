@@ -1,6 +1,7 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 require_once __DIR__ . '/member/inc/annual-dues.php';
 require_once __DIR__ . '/inc/scope.php';
 
@@ -12,38 +13,44 @@ if (empty($scopeContext['valid'])) {
 }
 
 $memberCountSql = "SELECT COUNT(*) AS total FROM members m";
+$baseParams = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $memberCountSql .= " WHERE m.org_id = " . (int) $orgId;
+  $memberCountSql .= " WHERE m.org_id = ?";
+  $baseParams[] = (int) $orgId;
 }
 $memberCountSql .= admin_scope_sql('m', $scopeContext);
-$memberCountResult = mysqli_query($conn, $memberCountSql);
+$memberCountResult = db_query($conn, $memberCountSql, $baseParams);
 if (!$memberCountResult) {
-  error_log('Member directory scoped count query failed: ' . mysqli_error($conn));
+  error_log('Member directory scoped count query failed.');
   http_response_code(500);
   exit('Member directory data is temporarily unavailable.');
 }
 $memberCount = $memberCountResult ? (int) mysqli_fetch_assoc($memberCountResult)['total'] : 0;
 $page = max(1, (int) ($_GET['page'] ?? 1));
 $itemsPerPage = 10;
-$search = trim($_GET['q'] ?? '');
-$statusFilter = $_GET['status'] ?? '';
+$search = trim((string) ($_GET['q'] ?? ''));
+$statusFilter = (string) ($_GET['status'] ?? '');
 $where = '';
+$params = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $where .= " WHERE m.org_id = " . (int) $orgId;
+  $where .= " WHERE m.org_id = ?";
+  $params[] = (int) $orgId;
 }
 $where .= admin_scope_sql('m', $scopeContext);
 if ($search !== '') {
-  $safeSearch = mysqli_real_escape_string($conn, $search);
+  $searchLike = db_like($search);
   $where .= $where === '' ? ' WHERE ' : ' AND ';
-  $where .= "(CONCAT(m.first_name, ' ', m.last_name) LIKE '%$safeSearch%' OR m.member_code LIKE '%$safeSearch%' OR m.email LIKE '%$safeSearch%')";
+  $where .= "(CONCAT(m.first_name, ' ', m.last_name) LIKE ? OR m.member_code LIKE ? OR m.email LIKE ?)";
+  array_push($params, $searchLike, $searchLike, $searchLike);
 }
 if (in_array($statusFilter, ['active', 'pending', 'suspended'], true)) {
   $where .= $where === '' ? ' WHERE ' : ' AND ';
-  $where .= "m.status = '" . mysqli_real_escape_string($conn, $statusFilter) . "'";
+  $where .= "m.status = ?";
+  $params[] = $statusFilter;
 }
-$filteredCountResult = mysqli_query($conn, "SELECT COUNT(*) AS total FROM members m$where");
+$filteredCountResult = db_query($conn, "SELECT COUNT(*) AS total FROM members m$where", $params);
 if (!$filteredCountResult) {
-  error_log('Member directory filtered count query failed: ' . mysqli_error($conn));
+  error_log('Member directory filtered count query failed.');
   http_response_code(500);
   exit('Member directory data is temporarily unavailable.');
 }
@@ -51,7 +58,11 @@ $filteredCount = $filteredCountResult ? (int) mysqli_fetch_assoc($filteredCountR
 $totalPages = max(1, (int) ceil($filteredCount / $itemsPerPage));
 $page = min($page, $totalPages);
 $offset = ($page - 1) * $itemsPerPage;
-$membersResult = mysqli_query($conn, "SELECT m.id, m.org_id, m.member_code, m.first_name, m.last_name, m.email, m.profile_photo_path, m.status, m.joined_date, t.title, z.name AS zone_name, sz.name AS subzone_name FROM members m LEFT JOIN titles t ON t.id = m.title_id LEFT JOIN zones z ON z.id = m.zone_id LEFT JOIN subzones sz ON sz.id = m.subzone_id$where ORDER BY m.created_at DESC, m.id DESC LIMIT $itemsPerPage OFFSET $offset");
+$membersResult = db_query(
+  $conn,
+  "SELECT m.id, m.org_id, m.member_code, m.first_name, m.last_name, m.email, m.profile_photo_path, m.status, m.joined_date, t.title, z.name AS zone_name, sz.name AS subzone_name FROM members m LEFT JOIN titles t ON t.id = m.title_id LEFT JOIN zones z ON z.id = m.zone_id LEFT JOIN subzones sz ON sz.id = m.subzone_id$where ORDER BY m.created_at DESC, m.id DESC LIMIT ? OFFSET ?",
+  array_merge($params, [$itemsPerPage, $offset])
+);
 if (!$membersResult) {
   error_log('Member directory scoped query failed: ' . mysqli_error($conn));
   http_response_code(500);
@@ -101,6 +112,7 @@ if ($membersResult) {
     <!-- Admin Dashboard CSS -->
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261019-member-directory-photos-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <!-- Preloader -->
@@ -131,7 +143,7 @@ if ($membersResult) {
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
             <button class="notification-btn" aria-label="Notifications">
               <i class="fa-solid fa-bell"></i>
@@ -371,6 +383,6 @@ if ($membersResult) {
         });
       });
     </script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

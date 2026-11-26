@@ -4,11 +4,7 @@
 <?php $currentAdminPage = basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')); ?>
 <aside class="admin-sidebar" id="adminSidebar">
         <div class="sidebar-brand">
-          <img
-            src="../images/brand-logo-dark.png"
-            alt="Brand Logo"
-            style="width: 30%; height: auto"
-          />
+          <a href="dashboard.php" aria-label="Associa8 dashboard"><img src="../images/brand-logo-dark.png" alt="Associa8" class="sidebar-brand-logo" /></a>
         </div>
 
         <ul class="sidebar-menu">
@@ -64,7 +60,7 @@
                 <a href="suspension.php" class="sidebar-link">
                   <div class="sidebar-link-content">
                     <i class="fa-solid fa-gavel"></i>
-                    <span>Suspension & Reinsta..</span>
+                    <span>Suspensions</span>
                   </div>
                 </a>
               </li>
@@ -301,4 +297,38 @@
             </div>
           </a>
         </div>
-      </aside>
+      </aside><script>
+  // Highlight the current page in the sidebar (and open its group). Sub-pages map
+  // to the list page they belong to. Works with clean URLs (/zones) and .php URLs.
+  (function () {
+    var sidebar = document.getElementById("adminSidebar");
+    if (!sidebar) return;
+    var parents = {
+      "add-member": "member-directory", "edit-member": "member-directory",
+      "add-title": "titles-hierarchy", "edit-title": "titles-hierarchy",
+      "add-zone": "zones", "edit-zone": "zones", "edit-subzone": "zones",
+      "add-suspension": "suspension",
+      "add-admission": "admission-management", "admission-applicants-bulk-upload": "admission-management",
+      "schedule-cbt": "cbt-applicants", "cbt-applicants-bulk-upload": "cbt-applicants",
+      "add-cbt-exam": "cbt-questions", "add-cbt-question": "cbt-questions", "cbt-exam-preview": "cbt-questions", "cbt-bulk-upload": "cbt-questions",
+      "cbt-result-detail": "cbt-results",
+      "add-payment": "financial",
+      "add-attendance": "attendance",
+      "add-event": "events", "event-attendance": "events"
+    };
+    var name = function (path) { return (path.split("/").pop() || "index").replace(/\.php$/i, ""); };
+    var current = name(window.location.pathname);
+    current = parents[current] || current;
+    var links = sidebar.querySelectorAll(".sidebar-menu a[href]");
+    for (var i = 0; i < links.length; i++) {
+      var href = links[i].getAttribute("href");
+      if (!href || href.charAt(0) === "#" || href.indexOf("javascript:") === 0) continue;
+      if (name(links[i].pathname) !== current) continue;
+      links[i].classList.add("active");
+      links[i].setAttribute("aria-current", "page");
+      var group = links[i].closest(".sidebar-item.dropdown");
+      if (group) group.classList.add("open");
+      break;
+    }
+  })();
+</script>

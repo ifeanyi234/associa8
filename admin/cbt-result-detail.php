@@ -65,6 +65,7 @@ $takenAt = (new DateTimeImmutable($result['taken_at'], new DateTimeZone('UTC')))
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('inc/preloader.php'); ?>
@@ -124,7 +125,7 @@ $takenAt = (new DateTimeImmutable($result['taken_at'], new DateTimeZone('UTC')))
         .result-details-list dd { margin-bottom: 12px; }
       }
     </style>
-    <script src="../js/admin-sidebar.js"></script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/admin-sidebar.js?v=20261124-1"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

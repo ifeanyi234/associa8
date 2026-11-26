@@ -1,6 +1,7 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: add-zone.php');
@@ -35,7 +36,7 @@ if ($type === 'zone') {
         mysqli_stmt_bind_param($statement, 'isss', $orgId, $name, $coordinator, $annualDues);
     }
 } elseif ($type === 'subzone' && $zoneId > 0) {
-    $zoneCheck = mysqli_query($conn, "SELECT id FROM zones WHERE id = $zoneId AND org_id = $orgId LIMIT 1");
+    $zoneCheck = db_query($conn, "SELECT id FROM zones WHERE id = ? AND org_id = ? LIMIT 1", [(int) $zoneId, (int) $orgId]);
     if (!$zoneCheck || mysqli_num_rows($zoneCheck) === 0) {
         header('Location: add-zone.php?status=error&type=subzone&msg=' . urlencode('The selected parent zone does not belong to your organization.'));
         exit;

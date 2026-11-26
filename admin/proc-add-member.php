@@ -1,6 +1,7 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 require_once "inc/title-assignment.php";
 require_once "inc/scope.php";
 
@@ -44,7 +45,7 @@ if (!checkdate((int) substr($joinedDate, 5, 2), (int) substr($joinedDate, 8, 2),
 }
 
 if ($zoneId > 0) {
-    $zoneCheck = mysqli_query($conn, "SELECT id FROM zones WHERE id = $zoneId AND org_id = $orgId LIMIT 1");
+    $zoneCheck = db_query($conn, "SELECT id FROM zones WHERE id = ? AND org_id = ? LIMIT 1", [(int) $zoneId, (int) $orgId]);
     if (!$zoneCheck || mysqli_num_rows($zoneCheck) === 0) {
         header('Location: add-member.php?status=error&msg=' . urlencode('The selected zone does not belong to your Association.'));
         exit;
@@ -52,7 +53,7 @@ if ($zoneId > 0) {
 }
 
 if ($subzoneId > 0) {
-    $subzoneCheck = mysqli_query($conn, "SELECT sz.id FROM subzones sz INNER JOIN zones z ON z.id = sz.zone_id WHERE sz.id = $subzoneId AND sz.zone_id = $zoneId AND z.org_id = $orgId LIMIT 1");
+    $subzoneCheck = db_query($conn, "SELECT sz.id FROM subzones sz INNER JOIN zones z ON z.id = sz.zone_id WHERE sz.id = ? AND sz.zone_id = ? AND z.org_id = ? LIMIT 1", [(int) $subzoneId, (int) $zoneId, (int) $orgId]);
     if (!$subzoneCheck || mysqli_num_rows($subzoneCheck) === 0) {
         header('Location: add-member.php?status=error&msg=' . urlencode('The selected sub-zone does not belong to your organization and chosen zone.'));
         exit;

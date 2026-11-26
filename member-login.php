@@ -28,6 +28,7 @@ if (isset($_GET['error'])) {
     <link rel="shortcut icon" href="images/fav-logo.png" type="image/x-icon" />
     <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
     <link rel="stylesheet" href="css/styles.css?v=20261009-password-toggle-1" />
+    <link rel="stylesheet" href="css/theme.css?v=20261124-1" />
   </head>
   <body class="auth-body">
     <div class="auth-wrapper">
@@ -100,6 +101,10 @@ if (isset($_GET['error'])) {
             </div>
 
             <button type="submit" class="btn-auth-submit">Sign in</button>
+            <p class="auth-switch">
+              Association administrator?
+              <a href="admin/">Sign in to the admin portal</a>
+            </p>
           </form>
         </div>
       </div>

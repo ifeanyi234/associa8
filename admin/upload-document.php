@@ -1,19 +1,22 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 $adminRole = $_SESSION['admin_role'] ?? 'admin';
 $orgId = isset($_SESSION['org_id']) && $_SESSION['org_id'] !== null ? (int) $_SESSION['org_id'] : 0;
+$isOrgScoped = $adminRole !== 'super_admin' && $orgId > 0;
+$orgParams = $isOrgScoped ? [$orgId] : [];
 $zoneOptionsSql = "SELECT id, name FROM zones";
-if ($adminRole !== 'super_admin' && $orgId > 0) {
-  $zoneOptionsSql .= " WHERE org_id = " . $orgId;
+if ($isOrgScoped) {
+  $zoneOptionsSql .= " WHERE org_id = ?";
 }
-$zoneOptions = mysqli_query($conn, $zoneOptionsSql . " ORDER BY name");
+$zoneOptions = db_query($conn, $zoneOptionsSql . " ORDER BY name", $orgParams);
 $subzonesByZone = [];
 $subzonesSql = "SELECT sz.id, sz.zone_id, sz.name FROM subzones sz INNER JOIN zones z ON z.id = sz.zone_id";
-if ($adminRole !== 'super_admin' && $orgId > 0) {
-  $subzonesSql .= " WHERE z.org_id = " . $orgId;
+if ($isOrgScoped) {
+  $subzonesSql .= " WHERE z.org_id = ?";
 }
-$subzonesResult = mysqli_query($conn, $subzonesSql . " ORDER BY sz.name");
+$subzonesResult = db_query($conn, $subzonesSql . " ORDER BY sz.name", $orgParams);
 if ($subzonesResult) {
   while ($subzone = mysqli_fetch_assoc($subzonesResult)) {
     $subzonesByZone[(int) $subzone['zone_id']][] = [
@@ -54,6 +57,7 @@ if ($subzonesResult) {
     <!-- Admin Dashboard CSS -->
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <!-- Preloader -->
@@ -80,7 +84,7 @@ if ($subzonesResult) {
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
 
             <button class="notification-btn" aria-label="Notifications">
@@ -346,6 +350,6 @@ if ($subzonesResult) {
         window.history.replaceState({}, document.title, window.location.pathname);
       });
     </script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

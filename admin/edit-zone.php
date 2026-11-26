@@ -1,6 +1,7 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 $id = (int) ($_GET['id'] ?? 0);
 $adminRole = $_SESSION['admin_role'] ?? 'admin';
 $orgId = isset($_SESSION['org_id']) && $_SESSION['org_id'] !== null ? (int) $_SESSION['org_id'] : null;
@@ -8,11 +9,13 @@ if ($id < 1 || ($adminRole !== 'super_admin' && ($orgId === null || $orgId < 1))
   header('Location: zones.php?status=error&msg=' . urlencode('The selected zone could not be found.'));
   exit;
 }
-$zoneSql = "SELECT id, name, coordinator_name, annual_dues FROM zones WHERE id = $id";
+$zoneSql = "SELECT id, name, coordinator_name, annual_dues FROM zones WHERE id = ?";
+$zoneParams = [$id];
 if ($adminRole !== 'super_admin') {
-  $zoneSql .= ' AND org_id = ' . $orgId;
+  $zoneSql .= ' AND org_id = ?';
+  $zoneParams[] = $orgId;
 }
-$zoneResult = mysqli_query($conn, $zoneSql . ' LIMIT 1');
+$zoneResult = db_query($conn, $zoneSql . ' LIMIT 1', $zoneParams);
 $zone = $zoneResult ? mysqli_fetch_assoc($zoneResult) : null;
 
 if (!$zone) {
@@ -33,6 +36,7 @@ if (!$zone) {
     <link rel="shortcut icon" href="../images/fav-logo.png" type="image/x-icon" />
     <link rel="stylesheet" href="../css/preloader.css" />
 <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+<link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('inc/preloader.php'); ?>
@@ -53,7 +57,7 @@ if (!$zone) {
 <div class="header-search">
 <i class="fa-solid fa-magnifying-glass header-search-icon">
 </i>
-<input type="text" placeholder="Search...." />
+<input type="text" placeholder="Search this page…" aria-label="Search this page" />
 </div>
 <button class="notification-btn" aria-label="Notifications" type="button">
 <i class="fa-solid fa-bell">
@@ -121,9 +125,9 @@ if (!$zone) {
         <?php include('inc/footer.php'); ?>
       </main>
     </div>
-    <script src="../js/admin-sidebar.js">
+    <script src="../js/admin-sidebar.js?v=20261124-1">
 </script>
-<script src="../js/preloader.js">
+<script src="../js/preloader.js?v=20261124-1">
 </script>
   </body>
 </html>

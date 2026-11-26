@@ -1,6 +1,7 @@
 <?php
 require_once 'inc/auth.php';
 require_once '../inc/db.php';
+require_once '../inc/db-query.php';
 
 $adminRole = $_SESSION['admin_role'] ?? 'admin';
 $orgId = isset($_SESSION['org_id']) && $_SESSION['org_id'] !== null ? (int) $_SESSION['org_id'] : null;
@@ -11,16 +12,20 @@ if ($adminRole !== 'super_admin' && $orgId === null) {
 }
 
 $applicantsSql = "SELECT id, applicant_name, email, application_number FROM admissions WHERE status = 'under_review'";
+$applicantsSqlParams = [];
 $examsSql = "SELECT e.id, e.title, e.duration_minutes, e.pass_mark FROM cbt_exams e WHERE e.status = 'active' AND EXISTS (SELECT 1 FROM cbt_questions q WHERE q.exam_id = e.id) AND NOT EXISTS (SELECT 1 FROM cbt_questions q WHERE q.exam_id = e.id AND (q.question_text = '' OR q.option_a = '' OR q.option_b = '' OR q.option_c = '' OR q.option_d = '' OR q.correct_option NOT IN ('A','B','C','D','E') OR (q.correct_option = 'E' AND q.option_e = '')))";
+$examsSqlParams = [];
 if ($adminRole !== 'super_admin') {
-    $applicantsSql .= ' AND org_id = ' . (int) $orgId;
-    $examsSql .= ' AND org_id = ' . (int) $orgId;
+    $applicantsSql .= ' AND org_id = ?';
+    $applicantsSqlParams[] = (int) $orgId;
+    $examsSql .= ' AND org_id = ?';
+    $examsSqlParams[] = (int) $orgId;
 }
 $applicantsSql .= ' ORDER BY applied_at DESC';
 $examsSql .= ' ORDER BY title';
 
-$applicantsResult = mysqli_query($conn, $applicantsSql);
-$examsResult = mysqli_query($conn, $examsSql);
+$applicantsResult = db_query($conn, $applicantsSql, $applicantsSqlParams);
+$examsResult = db_query($conn, $examsSql, $examsSqlParams);
 if (!$applicantsResult || !$examsResult) {
     error_log('CBT scheduling page query failed: ' . mysqli_error($conn));
     http_response_code(500);
@@ -54,6 +59,7 @@ $message = $_GET['msg'] ?? '';
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('inc/preloader.php'); ?>
@@ -120,8 +126,8 @@ $message = $_GET['msg'] ?? '';
         <?php include('inc/footer.php'); ?>
       </main>
     </div>
-    <script src="../js/admin-sidebar.js"></script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/admin-sidebar.js?v=20261124-1"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
     <script>
       window.addEventListener("DOMContentLoaded", () => {
         const params = new URLSearchParams(window.location.search);

@@ -5,7 +5,7 @@ require_once '../inc/db.php';
 $lagosTimezone = new DateTimeZone('Africa/Lagos');
 $utcTimezone = new DateTimeZone('UTC');
 $orgId = isset($_SESSION['org_id']) ? (int) $_SESSION['org_id'] : 0;
-$scopeSql = 'm.org_id = ' . $orgId;
+$scopeSql = 'm.org_id = ?';
 $attendanceRows = [];
 $attendanceQueryFailed = false;
 $notice = $_SESSION['attendance_notice'] ?? null;
@@ -19,8 +19,8 @@ if (!in_array($statusFilter, $allowedStatuses, true)) {
 }
 
 $whereParts = [$scopeSql];
-$params = [];
-$paramTypes = '';
+$params = [$orgId];
+$paramTypes = 'i';
 if ($search !== '') {
     $whereParts[] = "(m.member_code LIKE ? OR m.first_name LIKE ? OR m.last_name LIKE ? OR z.name LIKE ?)";
     $searchTerm = '%' . $search . '%';
@@ -76,6 +76,7 @@ if ($attendanceStmt) {
     <link rel="shortcut icon" href="../images/fav-logo.png" type="image/x-icon" />
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('inc/preloader.php'); ?>
@@ -93,7 +94,7 @@ if ($attendanceStmt) {
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
             <button class="notification-btn" type="button" aria-label="Notifications">
               <i class="fa-solid fa-bell"></i>
@@ -211,7 +212,7 @@ if ($attendanceStmt) {
         });
       </script>
     <?php endif; ?>
-    <script src="../js/admin-sidebar.js"></script>
+    <script src="../js/admin-sidebar.js?v=20261124-1"></script>
     <script>
       const attendanceFilterToggle = document.getElementById('attendanceFilterToggle');
       const attendanceStatusFilter = document.getElementById('attendanceStatusFilter');
@@ -223,6 +224,6 @@ if ($attendanceStmt) {
         });
       }
     </script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

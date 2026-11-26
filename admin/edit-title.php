@@ -1,6 +1,7 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 $id = (int) ($_GET['id'] ?? 0);
 $adminRole = $_SESSION['admin_role'] ?? 'admin';
 $orgId = isset($_SESSION['org_id']) && $_SESSION['org_id'] !== null ? (int) $_SESSION['org_id'] : null;
@@ -8,11 +9,13 @@ if ($id < 1 || ($adminRole !== 'super_admin' && ($orgId === null || $orgId < 1))
   header('Location: titles-hierarchy.php?status=error&msg=' . urlencode('The selected title could not be found.'));
   exit;
 }
-$titleSql = "SELECT id, title, scope, level, description FROM titles WHERE id = $id";
+$titleSql = "SELECT id, title, scope, level, description FROM titles WHERE id = ?";
+$titleParams = [$id];
 if ($adminRole !== 'super_admin') {
-  $titleSql .= ' AND org_id = ' . $orgId;
+  $titleSql .= ' AND org_id = ?';
+  $titleParams[] = $orgId;
 }
-$titleResult = mysqli_query($conn, $titleSql . ' LIMIT 1');
+$titleResult = db_query($conn, $titleSql . ' LIMIT 1', $titleParams);
 $title = $titleResult ? mysqli_fetch_assoc($titleResult) : null;
 
 if (!$title) {
@@ -33,6 +36,7 @@ if (!$title) {
     <link rel="shortcut icon" href="../images/fav-logo.png" type="image/x-icon" />
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('inc/preloader.php'); ?>
@@ -46,7 +50,7 @@ if (!$title) {
             <h1 class="page-title">Edit Title</h1>
           </div>
           <div class="header-right">
-            <div class="header-search"><i class="fa-solid fa-magnifying-glass header-search-icon"></i><input type="text" placeholder="Search...." /></div>
+            <div class="header-search"><i class="fa-solid fa-magnifying-glass header-search-icon"></i><input type="text" placeholder="Search this page…" aria-label="Search this page" /></div>
             <button class="notification-btn" aria-label="Notifications" type="button"><i class="fa-solid fa-bell"></i><span class="notification-badge"></span></button>
             <div class="admin-user-profile"><div class="avatar-badge">SA</div><div class="user-info"><span class="user-name">Super Admin</span><span class="user-role">Full Access</span></div></div>
           </div>
@@ -75,7 +79,7 @@ if (!$title) {
         <?php include('inc/footer.php'); ?>
       </main>
     </div>
-    <script src="../js/admin-sidebar.js"></script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/admin-sidebar.js?v=20261124-1"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

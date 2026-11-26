@@ -1,16 +1,19 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 
 $adminRole = $_SESSION['admin_role'] ?? 'admin';
 $orgId = isset($_SESSION['org_id']) && $_SESSION['org_id'] !== null ? (int) $_SESSION['org_id'] : null;
 
 $applicantsSql = "SELECT id, application_number, applicant_name, email, phone, status, applied_at, cbt_scheduled_at FROM admissions WHERE status = 'under_review'";
+$applicantsSqlParams = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $applicantsSql .= " AND org_id = " . (int) $orgId;
+  $applicantsSql .= " AND org_id = ?";
+  $applicantsSqlParams[] = (int) $orgId;
 }
 $applicantsSql .= " ORDER BY applied_at DESC";
-$applicantsResult = mysqli_query($conn, $applicantsSql);
+$applicantsResult = db_query($conn, $applicantsSql, $applicantsSqlParams);
 
 $applicants = [];
 if (!$applicantsResult) {
@@ -23,11 +26,13 @@ while ($applicant = mysqli_fetch_assoc($applicantsResult)) {
 }
 
 $admissionStatsSql = 'SELECT status, COUNT(*) AS total FROM admissions';
+$admissionStatsSqlParams = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $admissionStatsSql .= ' WHERE org_id = ' . (int) $orgId;
+  $admissionStatsSql .= ' WHERE org_id = ?';
+  $admissionStatsSqlParams[] = (int) $orgId;
 }
 $admissionStatsSql .= ' GROUP BY status';
-$admissionStatsResult = mysqli_query($conn, $admissionStatsSql);
+$admissionStatsResult = db_query($conn, $admissionStatsSql, $admissionStatsSqlParams);
 $admissionStats = ['pending' => 0, 'under_review' => 0, 'cbt_completed' => 0, 'approved' => 0, 'rejected' => 0];
 if (!$admissionStatsResult) {
   error_log('CBT applicant statistics query failed: ' . mysqli_error($conn));
@@ -72,6 +77,7 @@ $totalApplications = array_sum($admissionStats);
     <!-- Admin Dashboard CSS -->
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <!-- Preloader -->
@@ -98,7 +104,7 @@ $totalApplications = array_sum($admissionStats);
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
 
             <button class="notification-btn" aria-label="Notifications">
@@ -252,6 +258,6 @@ $totalApplications = array_sum($admissionStats);
         }
       });
     </script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

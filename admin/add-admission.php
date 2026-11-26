@@ -23,6 +23,7 @@ try {
     <link rel="shortcut icon" href="../images/fav-logo.png" type="image/x-icon" />
 <link rel="stylesheet" href="../css/preloader.css" />
 <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+<link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('inc/preloader.php'); ?>
@@ -40,7 +41,7 @@ try {
         <div class="header-right">
           <div class="header-search">
             <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-            <input type="text" placeholder="Search...." />
+            <input type="text" placeholder="Search this page…" aria-label="Search this page" />
           </div>
           <div class="admin-user-profile">
             <div class="avatar-badge">SA</div>
@@ -125,9 +126,9 @@ try {
 <?php include('inc/footer.php'); ?>
 </main>
 </div>
-    <script src="../js/admin-sidebar.js">
+    <script src="../js/admin-sidebar.js?v=20261124-1">
 </script>
-<script src="../js/preloader.js">
+<script src="../js/preloader.js?v=20261124-1">
 </script>
   </body>
 </html>

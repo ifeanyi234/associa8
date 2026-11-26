@@ -1,6 +1,7 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 
 $adminRole = $_SESSION['admin_role'] ?? 'admin';
 $orgId = isset($_SESSION['org_id']) && $_SESSION['org_id'] !== null ? (int) $_SESSION['org_id'] : null;
@@ -11,36 +12,30 @@ $shouldScopeAdmin = $adminRole !== 'super_admin' && $adminZoneId !== null;
 $documentCountSql = "SELECT COUNT(*) AS total FROM documents d";
 $documentsSql = "SELECT d.id, d.title, d.file_path, d.file_type, d.file_size, d.category, d.uploaded_by, d.zone_id, d.subzone_id, d.created_at, z.name AS zone_name, sz.name AS subzone_name FROM documents d LEFT JOIN zones z ON z.id = d.zone_id LEFT JOIN subzones sz ON sz.id = d.subzone_id";
 
+$documentParams = [];
+$documentConditions = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $documentCountSql .= " WHERE d.org_id = " . (int) $orgId;
-  $documentsSql .= " WHERE d.org_id = " . (int) $orgId;
+  $documentConditions[] = "d.org_id = ?";
+  $documentParams[] = (int) $orgId;
 }
 
 if ($shouldScopeAdmin) {
-  $documentsSql .= " AND ((d.zone_id IS NULL AND d.subzone_id IS NULL) OR d.zone_id = ? OR d.subzone_id = ?)";
-  $documentCountSql .= " AND ((d.zone_id IS NULL AND d.subzone_id IS NULL) OR d.zone_id = ? OR d.subzone_id = ?)";
+  $documentConditions[] = "((d.zone_id IS NULL AND d.subzone_id IS NULL) OR d.zone_id = ? OR d.subzone_id = ?)";
+  array_push($documentParams, (int) $adminZoneId, (int) $adminSubzoneId);
+}
+
+if ($documentConditions) {
+  $documentWhere = " WHERE " . implode(' AND ', $documentConditions);
+  $documentCountSql .= $documentWhere;
+  $documentsSql .= $documentWhere;
 }
 
 $documentsSql .= " ORDER BY d.created_at DESC";
 
-$documentCountResult = mysqli_query($conn, $documentCountSql);
-if ($shouldScopeAdmin) {
-  $documentCountStmt = mysqli_prepare($conn, $documentCountSql);
-  mysqli_stmt_bind_param($documentCountStmt, 'ii', $adminZoneId, $adminSubzoneId);
-  mysqli_stmt_execute($documentCountStmt);
-  $documentCountResult = mysqli_stmt_get_result($documentCountStmt);
-}
+$documentCountResult = db_query($conn, $documentCountSql, $documentParams);
 $documentCount = $documentCountResult ? (int) mysqli_fetch_assoc($documentCountResult)['total'] : 0;
 
-$documentsResult = null;
-if ($shouldScopeAdmin) {
-  $documentsStmt = mysqli_prepare($conn, $documentsSql);
-  mysqli_stmt_bind_param($documentsStmt, 'ii', $adminZoneId, $adminSubzoneId);
-  mysqli_stmt_execute($documentsStmt);
-  $documentsResult = mysqli_stmt_get_result($documentsStmt);
-} else {
-  $documentsResult = mysqli_query($conn, $documentsSql);
-}
+$documentsResult = db_query($conn, $documentsSql, $documentParams);
 $documents = [];
 if ($documentsResult) {
   while ($document = mysqli_fetch_assoc($documentsResult)) {
@@ -79,6 +74,7 @@ if ($documentsResult) {
     <!-- Admin Dashboard CSS -->
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <!-- Preloader -->
@@ -109,7 +105,7 @@ if ($documentsResult) {
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
             <button class="notification-btn" aria-label="Notifications">
               <i class="fa-solid fa-bell"></i>
@@ -307,6 +303,6 @@ if ($documentsResult) {
         window.history.replaceState({}, document.title, window.location.pathname);
       });
     </script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

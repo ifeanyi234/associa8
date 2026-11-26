@@ -1,6 +1,7 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 require_once "inc/title-assignment.php";
 require_once "inc/scope.php";
 
@@ -42,7 +43,7 @@ if ($adminRole !== 'super_admin' && ($orgId === null || $orgId < 1)) {
 }
 
 $memberScope = admin_scope_sql('m', $scopeContext);
-$memberCheck = mysqli_query($conn, 'SELECT m.org_id, m.zone_id, m.subzone_id FROM members m WHERE m.id = ' . $memberId . ($adminRole === 'super_admin' ? '' : ' AND m.org_id = ' . (int) $orgId) . $memberScope . ' LIMIT 1');
+$memberCheck = db_query($conn, 'SELECT m.org_id, m.zone_id, m.subzone_id FROM members m WHERE m.id = ?' . ($adminRole === 'super_admin' ? '' : ' AND m.org_id = ?') . $memberScope . ' LIMIT 1', $adminRole === 'super_admin' ? [$memberId] : [$memberId, (int) $orgId]);
 $member = $memberCheck ? mysqli_fetch_assoc($memberCheck) : null;
 if (!$member) {
     header('Location: member-directory.php?status=error&msg=' . urlencode('The member could not be found.'));
@@ -67,7 +68,7 @@ if ($duplicateEmailResult && mysqli_num_rows($duplicateEmailResult) > 0) {
 }
 
 if ($zoneId > 0) {
-    $zoneCheck = mysqli_query($conn, 'SELECT id FROM zones WHERE id = ' . $zoneId . ' AND org_id = ' . $memberOrgId . ' LIMIT 1');
+    $zoneCheck = db_query($conn, 'SELECT id FROM zones WHERE id = ? AND org_id = ? LIMIT 1', [(int) $zoneId, (int) $memberOrgId]);
     if (!$zoneCheck || mysqli_num_rows($zoneCheck) === 0) {
         header('Location: edit-member.php?id=' . $memberId . '&status=error&msg=' . urlencode('The selected zone is invalid.'));
         exit;
@@ -78,7 +79,7 @@ if ($subzoneId > 0) {
         header('Location: edit-member.php?id=' . $memberId . '&status=error&msg=' . urlencode('Choose a zone before assigning a subzone.'));
         exit;
     }
-    $subzoneCheck = mysqli_query($conn, 'SELECT sz.id FROM subzones sz INNER JOIN zones z ON z.id = sz.zone_id WHERE sz.id = ' . $subzoneId . ' AND sz.zone_id = ' . $zoneId . ' AND z.org_id = ' . $memberOrgId . ' LIMIT 1');
+    $subzoneCheck = db_query($conn, 'SELECT sz.id FROM subzones sz INNER JOIN zones z ON z.id = sz.zone_id WHERE sz.id = ? AND sz.zone_id = ? AND z.org_id = ? LIMIT 1', [(int) $subzoneId, (int) $zoneId, (int) $memberOrgId]);
     if (!$subzoneCheck || mysqli_num_rows($subzoneCheck) === 0) {
         header('Location: edit-member.php?id=' . $memberId . '&status=error&msg=' . urlencode('The selected subzone is invalid.'));
         exit;

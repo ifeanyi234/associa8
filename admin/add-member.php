@@ -1,6 +1,7 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 require_once __DIR__ . '/inc/scope.php';
 $scopeContext = admin_scope_context($conn);
 if (empty($scopeContext['valid'])) {
@@ -12,9 +13,11 @@ if ($orgId === null || $orgId < 1) {
   exit;
 }
 
-$titlesResult = mysqli_query($conn, "SELECT id, title, scope, level FROM titles WHERE org_id = $orgId ORDER BY scope, level, title");
-$zoneFilter = $scopeContext['zone_id'] !== null ? ' AND id = ' . (int) $scopeContext['zone_id'] : '';
-$zonesResult = mysqli_query($conn, "SELECT id, name FROM zones WHERE org_id = $orgId$zoneFilter ORDER BY name");
+$scopeZoneId = $scopeContext['zone_id'] !== null ? (int) $scopeContext['zone_id'] : null;
+$scopeSubzoneId = $scopeContext['subzone_id'] !== null ? (int) $scopeContext['subzone_id'] : null;
+$titlesResult = db_query($conn, "SELECT id, title, scope, level FROM titles WHERE org_id = ? ORDER BY scope, level, title", [$orgId]);
+$zoneFilter = $scopeZoneId !== null ? ' AND id = ?' : '';
+$zonesResult = db_query($conn, "SELECT id, name FROM zones WHERE org_id = ?$zoneFilter ORDER BY name", array_values(array_filter([$orgId, $scopeZoneId], static fn ($v) => $v !== null)));
 $zones = [];
 if ($zonesResult) {
   while ($zone = mysqli_fetch_assoc($zonesResult)) {
@@ -29,9 +32,9 @@ foreach ($zones as $zone) {
   }
 }
 $subzonesByZone = [];
-$subzoneFilter = $scopeContext['subzone_id'] !== null ? ' AND sz.id = ' . (int) $scopeContext['subzone_id'] : '';
-$subzoneZoneFilter = $scopeContext['zone_id'] !== null ? ' AND z.id = ' . (int) $scopeContext['zone_id'] : '';
-$subzonesResult = mysqli_query($conn, "SELECT sz.id, sz.zone_id, sz.name FROM subzones sz INNER JOIN zones z ON z.id = sz.zone_id WHERE z.org_id = $orgId$subzoneZoneFilter$subzoneFilter ORDER BY sz.name");
+$subzoneFilter = $scopeSubzoneId !== null ? ' AND sz.id = ?' : '';
+$subzoneZoneFilter = $scopeZoneId !== null ? ' AND z.id = ?' : '';
+$subzonesResult = db_query($conn, "SELECT sz.id, sz.zone_id, sz.name FROM subzones sz INNER JOIN zones z ON z.id = sz.zone_id WHERE z.org_id = ?$subzoneZoneFilter$subzoneFilter ORDER BY sz.name", array_values(array_filter([$orgId, $scopeZoneId, $scopeSubzoneId], static fn ($v) => $v !== null)));
 if (!$titlesResult || !$zonesResult || !$subzonesResult) {
   error_log('Member assignment options query failed: ' . mysqli_error($conn));
   http_response_code(500);
@@ -60,6 +63,7 @@ if ($subzonesResult) {
     <link rel="shortcut icon" href="../images/fav-logo.png" type="image/x-icon" />
     <link rel="stylesheet" href="../css/preloader.css" />
 <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+<link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('inc/preloader.php'); ?>
@@ -80,7 +84,7 @@ if ($subzonesResult) {
 <div class="header-search">
 <i class="fa-solid fa-magnifying-glass header-search-icon">
 </i>
-<input type="text" placeholder="Search...." />
+<input type="text" placeholder="Search this page…" aria-label="Search this page" />
 </div>
 <button class="notification-btn" type="button" aria-label="Notifications">
 <i class="fa-solid fa-bell">
@@ -211,7 +215,7 @@ if ($subzonesResult) {
         <?php include('inc/footer.php'); ?>
       </main>
     </div>
-    <script src="../js/admin-sidebar.js">
+    <script src="../js/admin-sidebar.js?v=20261124-1">
 </script>
     <script>
       const memberSubzones = <?php echo json_encode($subzonesByZone, JSON_HEX_TAG | JSON_HEX_AMP); ?>;
@@ -288,7 +292,7 @@ if ($subzonesResult) {
         window.history.replaceState({}, document.title, window.location.pathname);
       });
     </script>
-    <script src="../js/preloader.js">
+    <script src="../js/preloader.js?v=20261124-1">
 </script>
   </body>
 </html>

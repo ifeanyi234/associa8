@@ -42,6 +42,7 @@ if (isset($_GET['error'])) {
 
     <!-- Global Stylesheet -->
     <link rel="stylesheet" href="../css/styles.css?v=20261009-password-toggle-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="auth-body">
     <div class="auth-wrapper">
@@ -124,35 +125,16 @@ if (isset($_GET['error'])) {
                 <span class="checkbox-custom"></span>
                 <span>Remember Me</span>
               </label>
-              <a href="#" class="forgot-password">Forget Password?</a>
+              <a href="../index.php" class="forgot-password">Back home</a>
             </div>
 
             <!-- Submit Button -->
             <button type="submit" class="btn-auth-submit">Sign in</button>
 
-            <!-- Divider -->
-            <div class="auth-divider">
-              <span>or sign in with</span>
-            </div>
-
-            <!-- Social Login Buttons -->
-            <div class="social-login-grid">
-              <button type="button" class="btn-social">
-                <iconify-icon
-                  icon="logos:google-icon"
-                  width="18"
-                ></iconify-icon>
-                <span>Google</span>
-              </button>
-              <button type="button" class="btn-social">
-                <iconify-icon
-                  icon="ri:apple-fill"
-                  width="20"
-                  style="color: #ffffff"
-                ></iconify-icon>
-                <span>Apple</span>
-              </button>
-            </div>
+            <p class="auth-switch">
+              Signing in as a member?
+              <a href="../member-login.php">Go to the member portal</a>
+            </p>
           </form>
         </div>
       </div>

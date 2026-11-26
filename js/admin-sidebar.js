@@ -6,10 +6,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (!sidebar) return;
 
-  const currentPage = window.location.pathname.split("/").pop();
+  // .htaccess serves clean URLs (/dashboard) for links written as dashboard.php,
+  // so compare page names with the extension removed.
+  const pageName = (path) => (path.split("/").pop() || "index").replace(/\.php$/i, "");
+  const currentPage = pageName(window.location.pathname);
   const activeLink = Array.from(sidebar.querySelectorAll("a[href]")).find((link) => {
     const href = link.getAttribute("href");
-    return href && href !== "#" && !href.startsWith("javascript:") && link.pathname.split("/").pop() === currentPage;
+    return href && href !== "#" && !href.startsWith("javascript:") && !link.closest(".sidebar-brand") && pageName(link.pathname) === currentPage;
   });
   if (activeLink) {
     activeLink.classList.add("active");

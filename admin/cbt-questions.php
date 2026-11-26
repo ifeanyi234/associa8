@@ -1,16 +1,19 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 
 $adminRole = $_SESSION['admin_role'] ?? 'admin';
 $orgId = isset($_SESSION['org_id']) && $_SESSION['org_id'] !== null ? (int) $_SESSION['org_id'] : null;
 
 $questionsSql = "SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.image_path, e.id AS exam_id, e.title AS exam_title, e.status AS exam_status, (e.status = 'draft' AND assigned.cbt_exam_id IS NULL AND result_usage.exam_id IS NULL) AS can_delete FROM cbt_questions q INNER JOIN cbt_exams e ON e.id = q.exam_id LEFT JOIN (SELECT DISTINCT cbt_exam_id FROM admissions WHERE cbt_exam_id IS NOT NULL) assigned ON assigned.cbt_exam_id = e.id LEFT JOIN (SELECT DISTINCT exam_id FROM cbt_results) result_usage ON result_usage.exam_id = e.id";
+$questionsSqlParams = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $questionsSql .= " WHERE e.org_id = " . (int) $orgId;
+  $questionsSql .= " WHERE e.org_id = ?";
+  $questionsSqlParams[] = (int) $orgId;
 }
 $questionsSql .= " ORDER BY q.created_at DESC";
-$questionResult = mysqli_query($conn, $questionsSql);
+$questionResult = db_query($conn, $questionsSql, $questionsSqlParams);
 
 $questions = [];
 if (!$questionResult) {
@@ -27,10 +30,12 @@ foreach ($questions as $question) {
 }
 
 $examCountSql = "SELECT COUNT(*) AS total FROM cbt_exams";
+$examCountSqlParams = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $examCountSql .= " WHERE org_id = " . (int) $orgId;
+  $examCountSql .= " WHERE org_id = ?";
+  $examCountSqlParams[] = (int) $orgId;
 }
-$examCountResult = mysqli_query($conn, $examCountSql);
+$examCountResult = db_query($conn, $examCountSql, $examCountSqlParams);
 if (!$examCountResult) {
   error_log('CBT exam count query failed: ' . mysqli_error($conn));
   http_response_code(500);
@@ -39,11 +44,13 @@ if (!$examCountResult) {
 $examCount = (int) mysqli_fetch_assoc($examCountResult)['total'];
 
 $examStatusSql = "SELECT status, COUNT(*) AS total FROM cbt_exams";
+$examStatusSqlParams = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $examStatusSql .= " WHERE org_id = " . (int) $orgId;
+  $examStatusSql .= " WHERE org_id = ?";
+  $examStatusSqlParams[] = (int) $orgId;
 }
 $examStatusSql .= ' GROUP BY status';
-$examStatusResult = mysqli_query($conn, $examStatusSql);
+$examStatusResult = db_query($conn, $examStatusSql, $examStatusSqlParams);
 if (!$examStatusResult) {
   error_log('CBT exam status query failed: ' . mysqli_error($conn));
   http_response_code(500);
@@ -57,11 +64,13 @@ while ($examStatus = mysqli_fetch_assoc($examStatusResult)) {
 }
 
 $examsSql = "SELECT e.id, e.title, e.status, e.duration_minutes, e.pass_mark, COALESCE(question_stats.question_count, 0) AS question_count, (e.status = 'draft' AND COALESCE(question_stats.question_count, 0) > 0 AND question_stats.ready_question_count = question_stats.question_count AND assigned.cbt_exam_id IS NULL AND result_usage.exam_id IS NULL) AS can_activate FROM cbt_exams e LEFT JOIN (SELECT exam_id, COUNT(*) AS question_count, SUM(CASE WHEN question_text <> '' AND option_a <> '' AND option_b <> '' AND option_c <> '' AND option_d <> '' AND correct_option IN ('A','B','C','D','E') AND (correct_option <> 'E' OR option_e <> '') THEN 1 ELSE 0 END) AS ready_question_count FROM cbt_questions GROUP BY exam_id) question_stats ON question_stats.exam_id = e.id LEFT JOIN (SELECT DISTINCT cbt_exam_id FROM admissions WHERE cbt_exam_id IS NOT NULL) assigned ON assigned.cbt_exam_id = e.id LEFT JOIN (SELECT DISTINCT exam_id FROM cbt_results) result_usage ON result_usage.exam_id = e.id";
+$examsSqlParams = [];
 if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $examsSql .= " WHERE e.org_id = " . (int) $orgId;
+  $examsSql .= " WHERE e.org_id = ?";
+  $examsSqlParams[] = (int) $orgId;
 }
 $examsSql .= ' ORDER BY e.created_at DESC';
-$examsResult = mysqli_query($conn, $examsSql);
+$examsResult = db_query($conn, $examsSql, $examsSqlParams);
 if (!$examsResult) {
   error_log('CBT exams query failed: ' . mysqli_error($conn));
   http_response_code(500);
@@ -104,6 +113,7 @@ while ($exam = mysqli_fetch_assoc($examsResult)) {
     <!-- Admin Dashboard CSS -->
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
     <style>
       .admin-main { min-width: 0; max-width: 100%; overflow-x: hidden; }
       .dashboard-content { width: 100%; max-width: 100%; min-width: 0; overflow-x: hidden; }
@@ -210,7 +220,7 @@ while ($exam = mysqli_fetch_assoc($examsResult)) {
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
 
             <button class="notification-btn" aria-label="Notifications">
@@ -471,6 +481,6 @@ while ($exam = mysqli_fetch_assoc($examsResult)) {
         }
       });
     </script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

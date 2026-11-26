@@ -1,0 +1,67 @@
+name: associa8
+
+services:
+  app:
+    build: .
+    container_name: associa8-app
+    restart: unless-stopped
+    ports:
+      - "8091:80"
+    environment:
+      ASSOCIA8_DB_HOST: db
+      ASSOCIA8_DB_NAME: ${DB_NAME:-associa8}
+      ASSOCIA8_DB_USER: ${DB_USER:-associa8}
+      ASSOCIA8_DB_PASSWORD: ${DB_PASSWORD:-associa8_dev_password}
+      ASSOCIA8_MAIL_HOST: ${MAIL_HOST:-}
+      ASSOCIA8_MAIL_USERNAME: ${MAIL_USERNAME:-}
+      ASSOCIA8_MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      ASSOCIA8_MAIL_PORT: ${MAIL_PORT:-465}
+      ASSOCIA8_MAIL_FROM: ${MAIL_FROM:-}
+      ASSOCIA8_MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Associa8}
+      ASSOCIA8_PAYSTACK_SECRET: ${PAYSTACK_SECRET:-}
+      ASSOCIA8_PAYSTACK_PUBLIC: ${PAYSTACK_PUBLIC:-}
+    volumes:
+      - uploads_admin:/var/www/html/associa8/admin/uploads
+      - uploads_profile:/var/www/html/associa8/admin/member/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:10.11
+    container_name: associa8-db
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-associa8}
+      MARIADB_USER: ${DB_USER:-associa8}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-associa8_dev_password}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-associa8_root_dev_password}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_general_ci"]
+    volumes:
+      - db_data:/var/lib/mysql
+      # Imported once, on first start with an empty volume.
+      - ./associa8.sql:/docker-entrypoint-initdb.d/01-associa8.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    container_name: associa8-phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8092:80"
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      UPLOAD_LIMIT: 64M
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:
+  uploads_admin:
+  uploads_profile:

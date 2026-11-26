@@ -18,14 +18,19 @@ if ($memberId < 1 || ($adminRole !== 'super_admin' && ($orgId === null || $orgId
     header('Location: member-directory.php?status=error&msg=' . urlencode('The member could not be deleted.'));
     exit;
 }
-$orgScope = $adminRole === 'super_admin' ? '' : ' AND org_id = ' . (int) $orgId;
+$orgScope = $adminRole === 'super_admin' ? '' : ' AND org_id = ?';
 $locationScope = admin_scope_sql('members', $scopeContext);
 $statement = mysqli_prepare($conn, 'DELETE FROM members WHERE id = ?' . $orgScope . $locationScope);
 if (!$statement) {
     header('Location: member-directory.php?status=error&msg=' . urlencode('The member could not be deleted.'));
     exit;
 }
-mysqli_stmt_bind_param($statement, 'i', $memberId);
+if ($adminRole === 'super_admin') {
+    mysqli_stmt_bind_param($statement, 'i', $memberId);
+} else {
+    $scopedOrgId = (int) $orgId;
+    mysqli_stmt_bind_param($statement, 'ii', $memberId, $scopedOrgId);
+}
 $success = mysqli_stmt_execute($statement) && mysqli_stmt_affected_rows($statement) === 1;
 $message = $success ? 'Member deleted successfully.' : 'The member could not be deleted.';
 header('Location: member-directory.php?status=' . ($success ? 'success' : 'error') . '&msg=' . urlencode($message));

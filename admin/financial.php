@@ -1,11 +1,12 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 require_once __DIR__ . '/inc/finance-levies.php';
 
 $orgId = (int) ($_SESSION['org_id'] ?? 0);
 $canRecordOfflinePayments = in_array((string) ($_SESSION['admin_role'] ?? ''), ['admin', 'super_admin'], true);
-$memberScope = 'm.org_id = ' . $orgId;
+$memberScope = 'm.org_id = ?';
 $transactions = [];
 $totalCollected = 0.0;
 $pendingAmount = 0.0;
@@ -30,7 +31,7 @@ $sql = "SELECT ft.reference, CONCAT(COALESCE(m.first_name, ''), ' ', COALESCE(m.
         $levyTransactionJoin
         WHERE $memberScope
         ORDER BY COALESCE(ft.paid_at, ft.created_at) DESC, ft.reference DESC";
-$result = mysqli_query($conn, $sql);
+$result = db_query($conn, $sql, [$orgId]);
 if ($result) {
     while ($row = mysqli_fetch_assoc($result)) {
         $transactions[] = $row;
@@ -85,7 +86,7 @@ if (!$duesStmt) {
     error_log('Finance annual dues query could not be prepared: ' . mysqli_error($conn));
     $duesQueryFailed = true;
 } else {
-    mysqli_stmt_bind_param($duesStmt, 'ss', $financeYearStartUtc, $financeYearEndUtc);
+    mysqli_stmt_bind_param($duesStmt, 'ssi', $financeYearStartUtc, $financeYearEndUtc, $orgId);
     if (!mysqli_stmt_execute($duesStmt)) {
         error_log('Finance annual dues query failed: ' . mysqli_stmt_error($duesStmt));
         $duesQueryFailed = true;
@@ -113,7 +114,7 @@ if (!$duesStmt) {
 $duesPaidPercent = $duesTotalDue > 0 ? (int) round(($duesTotalPaid / $duesTotalDue) * 100) : 0;
 $duesScopeLabel = 'Association-wide total';
 
-$levyScope = 'l.org_id = ' . $orgId;
+$levyScope = 'l.org_id = ?';
 $levies = [];
 $levyTotals = ['assessed' => 0.0, 'paid' => 0.0, 'outstanding' => 0.0];
 $leviesQueryFailed = false;
@@ -137,7 +138,7 @@ $leviesSql = "SELECT l.id, l.title, l.amount, l.due_date, l.scope_type, l.scope_
               GROUP BY l.id, l.title, l.amount, l.due_date, l.scope_type, l.scope_id, z.name, subz.name, sz.name
               ORDER BY l.due_date DESC, l.id DESC";
 if ($levySchemaAvailable) {
-    $leviesResult = mysqli_query($conn, $leviesSql);
+    $leviesResult = db_query($conn, $leviesSql, [$orgId]);
     if (!$leviesResult) {
         error_log('Finance levy query failed: ' . mysqli_error($conn));
         $leviesQueryFailed = true;
@@ -159,13 +160,14 @@ if ($levySchemaAvailable) {
 $levyTargets = [];
 $levyTargetQueryFailed = false;
 if ($levySchemaAvailable && $orgId > 0) {
-    $zoneTargetsResult = mysqli_query($conn, "SELECT id, name FROM zones WHERE org_id = $orgId ORDER BY name");
-    $subzoneTargetsResult = mysqli_query(
+    $zoneTargetsResult = db_query($conn, "SELECT id, name FROM zones WHERE org_id = ? ORDER BY name", [$orgId]);
+    $subzoneTargetsResult = db_query(
         $conn,
         "SELECT sz.id, sz.name, z.name AS zone_name
          FROM subzones sz INNER JOIN zones z ON z.id = sz.zone_id
-         WHERE z.org_id = $orgId
-         ORDER BY z.name, sz.name"
+         WHERE z.org_id = ?
+         ORDER BY z.name, sz.name",
+        [$orgId]
     );
     if (!$zoneTargetsResult || !$subzoneTargetsResult) {
         error_log('Levy target list query failed: ' . mysqli_error($conn));
@@ -237,6 +239,7 @@ foreach ($transactions as $transaction) {
     <!-- Admin Dashboard CSS -->
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <!-- PRELOADER -->
@@ -263,7 +266,7 @@ foreach ($transactions as $transaction) {
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
 
             <button class="notification-btn" aria-label="Notifications">
@@ -790,6 +793,6 @@ filterPills.forEach((pill) => {
         });
       }
     </script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

@@ -1,7 +1,13 @@
 <?php
 session_start();
 require_once __DIR__ . '/inc/db.php';
+require_once __DIR__ . '/inc/db-query.php';
 require_once __DIR__ . '/inc/member-remember-me.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: member-login.php');
+    exit;
+}
 
 $email = trim($_POST['email'] ?? '');
 $password = (string) ($_POST['password'] ?? '');
@@ -11,8 +17,11 @@ if ($email === '' || $password === '') {
     exit;
 }
 
-$escapedEmail = mysqli_real_escape_string($conn, $email);
-$result = mysqli_query($conn, "SELECT id, org_id, zone_id, subzone_id, password, status, first_name, last_name FROM members WHERE email = '$escapedEmail' LIMIT 1");
+$result = db_query(
+    $conn,
+    'SELECT id, org_id, zone_id, subzone_id, password, status, first_name, last_name FROM members WHERE email = ? LIMIT 1',
+    [$email]
+);
 
 if (!$result || mysqli_num_rows($result) !== 1) {
     header('Location: member-login.php?error=0');

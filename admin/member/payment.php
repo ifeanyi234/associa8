@@ -1,6 +1,7 @@
 <?php
 require_once 'inc/auth.php';
 require_once '../../inc/db.php';
+require_once '../../inc/db-query.php';
 require_once __DIR__ . '/../inc/finance-levies.php';
 require_once __DIR__ . '/inc/annual-dues.php';
 require_once '../../inc/paystack.php';
@@ -22,9 +23,9 @@ if ($annualDues === null) {
 $transactions = [];
 $levySchemaAvailable = admin_finance_levies_available($conn);
 $transactionSql = $levySchemaAvailable
-  ? "SELECT ft.id, ft.reference, ft.amount, ft.type, l.title AS levy_title, ft.status, ft.paid_at, ft.created_at FROM finance_transactions ft LEFT JOIN levies l ON l.id = ft.levy_id WHERE ft.member_id = $memberId ORDER BY ft.paid_at DESC, ft.created_at DESC"
-  : "SELECT id, reference, amount, type, status, paid_at, created_at FROM finance_transactions WHERE member_id = $memberId ORDER BY paid_at DESC, created_at DESC";
-$transactionsResult = mysqli_query($conn, $transactionSql);
+  ? "SELECT ft.id, ft.reference, ft.amount, ft.type, l.title AS levy_title, ft.status, ft.paid_at, ft.created_at FROM finance_transactions ft LEFT JOIN levies l ON l.id = ft.levy_id WHERE ft.member_id = ? ORDER BY ft.paid_at DESC, ft.created_at DESC"
+  : "SELECT id, reference, amount, type, status, paid_at, created_at FROM finance_transactions WHERE member_id = ? ORDER BY paid_at DESC, created_at DESC";
+$transactionsResult = db_query($conn, $transactionSql, [$memberId]);
 if ($transactionsResult) {
   while ($row = mysqli_fetch_assoc($transactionsResult)) {
     $transactions[] = $row;
@@ -62,6 +63,7 @@ $annualTotal = $annualDues['total_due'];
     />
     <link rel="stylesheet" href="../../css/preloader.css" />
     <link rel="stylesheet" href="../../css/dashboard.css?v=20261019-member-history-square-1" />
+    <link rel="stylesheet" href="../../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('../inc/preloader.php') ?>
@@ -87,7 +89,7 @@ $annualTotal = $annualDues['total_due'];
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
 
             <button class="notification-btn" aria-label="Notifications">
@@ -254,6 +256,6 @@ $annualTotal = $annualDues['total_due'];
         });
       }
     </script>
-    <script src="../../js/preloader.js"></script>
+    <script src="../../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

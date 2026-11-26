@@ -290,6 +290,7 @@ function invitationEscape(string $value): string
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <link rel="stylesheet" href="../css/styles.css?v=20261009-password-toggle-1" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261009-invitation-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
     <style>
       body.invitation-page {
         min-height: 100vh;

@@ -1,6 +1,7 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 
 $dashboardRole = (string) ($_SESSION['admin_role'] ?? '');
 if (in_array($dashboardRole, ['zonal_admin', 'subzonal_admin'], true)) {
@@ -14,8 +15,9 @@ if (in_array($dashboardRole, ['zonal_admin', 'subzonal_admin'], true)) {
 }
 
 $dashboardOrgId = (int) ($_SESSION['org_id'] ?? 0);
-$dashboardMemberScope = 'org_id = ' . $dashboardOrgId;
-$dashboardMemberJoinScope = 'm.org_id = ' . $dashboardOrgId;
+// Scope fragments use a bound placeholder; pass $dashboardOrgId as the matching parameter.
+$dashboardMemberScope = 'org_id = ?';
+$dashboardMemberJoinScope = 'm.org_id = ?';
 $dashboardErrors = [];
 $dashboardTimezone = new DateTimeZone('Africa/Lagos');
 $dashboardUtc = new DateTimeZone('UTC');
@@ -49,7 +51,7 @@ $dashboardUpcomingEvents = null;
 $dashboardNextEvent = null;
 $dashboardActivities = [];
 
-$memberCountResult = mysqli_query($conn, "SELECT COUNT(*) AS total FROM members WHERE $dashboardMemberScope");
+$memberCountResult = db_query($conn, "SELECT COUNT(*) AS total FROM members WHERE $dashboardMemberScope", [$dashboardOrgId]);
 if ($memberCountResult) {
     $dashboardMemberTotal = (int) mysqli_fetch_assoc($memberCountResult)['total'];
 } else {
@@ -57,7 +59,7 @@ if ($memberCountResult) {
     $dashboardErrors['members'] = true;
 }
 
-$memberStatusResult = mysqli_query($conn, "SELECT status, COUNT(*) AS total FROM members WHERE $dashboardMemberScope GROUP BY status");
+$memberStatusResult = db_query($conn, "SELECT status, COUNT(*) AS total FROM members WHERE $dashboardMemberScope GROUP BY status", [$dashboardOrgId]);
 if ($memberStatusResult) {
     while ($statusRow = mysqli_fetch_assoc($memberStatusResult)) {
         if (array_key_exists($statusRow['status'], $dashboardMemberStatuses)) {
@@ -71,11 +73,12 @@ if ($memberStatusResult) {
 
 $growthStartDate = $dashboardRangeStart->format('Y-m-d');
 $growthEndDate = $dashboardMonthEnd->format('Y-m-d');
-$growthBaselineResult = mysqli_query(
+$growthBaselineResult = db_query(
     $conn,
     "SELECT COUNT(*) AS total FROM members
      WHERE $dashboardMemberScope
-       AND COALESCE(joined_date, DATE(created_at)) < '$growthStartDate'"
+       AND COALESCE(joined_date, DATE(created_at)) < ?",
+    [$dashboardOrgId, $growthStartDate]
 );
 $growthBaseline = 0;
 if ($growthBaselineResult) {
@@ -84,14 +87,15 @@ if ($growthBaselineResult) {
     error_log('Dashboard member growth baseline query failed: ' . mysqli_error($conn));
     $dashboardErrors['growth'] = true;
 }
-$growthByMonthResult = mysqli_query(
+$growthByMonthResult = db_query(
     $conn,
     "SELECT DATE_FORMAT(COALESCE(joined_date, DATE(created_at)), '%Y-%m') AS month_key, COUNT(*) AS total
      FROM members
      WHERE $dashboardMemberScope
-       AND COALESCE(joined_date, DATE(created_at)) >= '$growthStartDate'
-       AND COALESCE(joined_date, DATE(created_at)) < '$growthEndDate'
-     GROUP BY month_key"
+       AND COALESCE(joined_date, DATE(created_at)) >= ?
+       AND COALESCE(joined_date, DATE(created_at)) < ?
+     GROUP BY month_key",
+    [$dashboardOrgId, $growthStartDate, $growthEndDate]
 );
 $growthByMonth = [];
 if ($growthByMonthResult) {
@@ -124,7 +128,7 @@ if (admin_has_permission('finance')) {
         error_log('Dashboard finance query could not be prepared: ' . mysqli_error($conn));
         $dashboardErrors['finance'] = true;
     } else {
-        mysqli_stmt_bind_param($financeStmt, 'ss', $dashboardRangeStartUtc, $dashboardRangeEndUtc);
+        mysqli_stmt_bind_param($financeStmt, 'iss', $dashboardOrgId, $dashboardRangeStartUtc, $dashboardRangeEndUtc);
         if (!mysqli_stmt_execute($financeStmt)) {
             error_log('Dashboard finance query failed: ' . mysqli_stmt_error($financeStmt));
             $dashboardErrors['finance'] = true;
@@ -161,7 +165,7 @@ if (admin_has_permission('attendance')) {
         error_log('Dashboard attendance query could not be prepared: ' . mysqli_error($conn));
         $dashboardErrors['attendance'] = true;
     } else {
-        mysqli_stmt_bind_param($attendanceStmt, 'ss', $dashboardMonthStartUtc, $dashboardMonthEndUtc);
+        mysqli_stmt_bind_param($attendanceStmt, 'iss', $dashboardOrgId, $dashboardMonthStartUtc, $dashboardMonthEndUtc);
         if (!mysqli_stmt_execute($attendanceStmt)) {
             error_log('Dashboard attendance query failed: ' . mysqli_stmt_error($attendanceStmt));
             $dashboardErrors['attendance'] = true;
@@ -180,13 +184,14 @@ if (admin_has_permission('attendance')) {
 }
 
 if (admin_has_permission('admission')) {
-    $admissionResult = mysqli_query(
+    $admissionResult = db_query(
         $conn,
         "SELECT
             SUM(CASE WHEN status IN ('pending', 'under_review') THEN 1 ELSE 0 END) AS in_progress,
             SUM(CASE WHEN status = 'under_review' AND cbt_exam_id IS NOT NULL THEN 1 ELSE 0 END) AS awaiting_cbt
          FROM admissions
-         WHERE org_id = " . $dashboardOrgId
+         WHERE org_id = ?",
+        [$dashboardOrgId]
     );
     if ($admissionResult) {
         $admissionSummary = mysqli_fetch_assoc($admissionResult);
@@ -211,7 +216,7 @@ if (admin_has_permission('finance')) {
                               LEFT JOIN finance_transactions ft
                                 ON ft.member_id = m.id AND ft.type = 'membership_dues'
                                 AND ft.status = 'successful' AND ft.paid_at >= ? AND ft.paid_at < ?
-                              WHERE m.org_id = " . $dashboardOrgId . " AND m.status = 'active'
+                              WHERE m.org_id = ? AND m.status = 'active'
                               GROUP BY m.id, z.annual_dues, sz.annual_dues
                           ) dues";
     $duesStmt = mysqli_prepare($conn, $duesComplianceSql);
@@ -219,7 +224,7 @@ if (admin_has_permission('finance')) {
         error_log('Dashboard dues compliance query could not be prepared: ' . mysqli_error($conn));
         $dashboardErrors['dues'] = true;
     } else {
-        mysqli_stmt_bind_param($duesStmt, 'ss', $dashboardYearStartUtc, $dashboardYearEndUtc);
+        mysqli_stmt_bind_param($duesStmt, 'ssi', $dashboardYearStartUtc, $dashboardYearEndUtc, $dashboardOrgId);
         if (!mysqli_stmt_execute($duesStmt)) {
             error_log('Dashboard dues compliance query failed: ' . mysqli_stmt_error($duesStmt));
             $dashboardErrors['dues'] = true;
@@ -240,15 +245,16 @@ if (admin_has_permission('finance')) {
 if (admin_has_permission('events')) {
     $today = $dashboardNow->format('Y-m-d');
     $upcomingEnd = $dashboardNow->modify('+30 days')->format('Y-m-d');
-    $eventResult = mysqli_query(
+    $eventResult = db_query(
         $conn,
         "SELECT title, event_date, event_time
          FROM events
-         WHERE org_id = " . $dashboardOrgId . "
+         WHERE org_id = ?
            AND status = 'scheduled'
-           AND event_date >= '$today'
-           AND event_date <= '$upcomingEnd'
-         ORDER BY event_date, event_time"
+           AND event_date >= ?
+           AND event_date <= ?
+         ORDER BY event_date, event_time",
+        [$dashboardOrgId, $today, $upcomingEnd]
     );
     if ($eventResult) {
         $dashboardUpcomingEvents = 0;
@@ -269,16 +275,19 @@ if (admin_has_permission('events')) {
 }
 
 $activityUnion = [];
+$activityParams = [];
 $activityUnion[] = "SELECT CONCAT('New member joined: ', m.first_name, ' ', m.last_name) AS activity_text,
                            'fa-user-plus' AS activity_icon, 'icon-blue' AS activity_color,
                            COALESCE(m.created_at, CONCAT(m.joined_date, ' 00:00:00')) AS activity_time
                     FROM members m WHERE $dashboardMemberJoinScope";
+$activityParams[] = $dashboardOrgId;
 if (admin_has_permission('admission')) {
     $activityUnion[] = "SELECT CONCAT('New application from ', a.applicant_name) AS activity_text,
                                'fa-graduation-cap' AS activity_icon, 'icon-red' AS activity_color,
                                a.applied_at AS activity_time
                         FROM admissions a
-                        WHERE a.org_id = " . $dashboardOrgId;
+                        WHERE a.org_id = ?";
+    $activityParams[] = $dashboardOrgId;
 }
 if (admin_has_permission('finance')) {
     $activityUnion[] = "SELECT CONCAT('Payment received - NGN ', FORMAT(ft.amount, 2)) AS activity_text,
@@ -287,11 +296,12 @@ if (admin_has_permission('finance')) {
                         FROM finance_transactions ft
                         INNER JOIN members m ON m.id = ft.member_id
                         WHERE $dashboardMemberJoinScope AND ft.status = 'successful'";
+    $activityParams[] = $dashboardOrgId;
 }
 $activitiesSql = 'SELECT activity_text, activity_icon, activity_color, activity_time FROM ('
     . implode(' UNION ALL ', $activityUnion)
     . ') dashboard_activities WHERE activity_time IS NOT NULL ORDER BY activity_time DESC LIMIT 5';
-$activitiesResult = mysqli_query($conn, $activitiesSql);
+$activitiesResult = db_query($conn, $activitiesSql, $activityParams);
 if ($activitiesResult) {
     while ($activity = mysqli_fetch_assoc($activitiesResult)) {
         $activityDate = new DateTimeImmutable($activity['activity_time'], $dashboardUtc);
@@ -372,6 +382,7 @@ $dashboardRevenueDatasets = array_map(static function (array $dataset): array {
     <!-- Admin Dashboard CSS -->
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <!-- ====================
@@ -403,7 +414,7 @@ $dashboardRevenueDatasets = array_map(static function (array $dataset): array {
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
 
             <button class="notification-btn" aria-label="Notifications">
@@ -851,6 +862,6 @@ $dashboardRevenueDatasets = array_map(static function (array $dataset): array {
         });
       }
     </script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

@@ -68,6 +68,7 @@ $memberInitials = $initials ?: 'M';
     />
     <link rel="stylesheet" href="../../css/preloader.css" />
     <link rel="stylesheet" href="../../css/dashboard.css?v=20261009-member-settings-2" />
+    <link rel="stylesheet" href="../../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('../inc/preloader.php') ?>
@@ -93,7 +94,7 @@ $memberInitials = $initials ?: 'M';
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
 
             <button class="notification-btn" aria-label="Notifications">
@@ -386,6 +387,6 @@ $memberInitials = $initials ?: 'M';
         }
       });
     </script>
-    <script src="../../js/preloader.js"></script>
+    <script src="../../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

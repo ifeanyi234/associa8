@@ -1,36 +1,40 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 
 $adminRole = $_SESSION['admin_role'] ?? 'admin';
 $orgId = isset($_SESSION['org_id']) && $_SESSION['org_id'] !== null ? (int) $_SESSION['org_id'] : null;
-$orgZoneClause = ($adminRole === 'super_admin' || $orgId === null) ? '' : ' WHERE z.org_id = ' . (int) $orgId;
+$isOrgScoped = !($adminRole === 'super_admin' || $orgId === null);
+$orgZoneClause = $isOrgScoped ? ' WHERE z.org_id = ?' : '';
+$orgParams = $isOrgScoped ? [(int) $orgId] : [];
 $zoneStatsSql = "SELECT COUNT(*) AS total_zones FROM zones z" . $orgZoneClause;
-$zoneStatsResult = mysqli_query($conn, $zoneStatsSql);
+$zoneStatsResult = db_query($conn, $zoneStatsSql, $orgParams);
 $zoneStats = $zoneStatsResult ? mysqli_fetch_assoc($zoneStatsResult) : ['total_zones' => 0];
-$subzoneStatsResult = mysqli_query($conn, "SELECT COUNT(*) AS total_subzones FROM subzones sz INNER JOIN zones z ON z.id = sz.zone_id" . ($adminRole === 'super_admin' || $orgId === null ? '' : ' WHERE z.org_id = ' . (int) $orgId));
+$subzoneStatsResult = db_query($conn, "SELECT COUNT(*) AS total_subzones FROM subzones sz INNER JOIN zones z ON z.id = sz.zone_id" . $orgZoneClause, $orgParams);
 $subzoneStats = $subzoneStatsResult ? mysqli_fetch_assoc($subzoneStatsResult) : ['total_subzones' => 0];
 $memberStatsSql = "SELECT COUNT(*) AS total_members FROM members";
-if ($adminRole !== 'super_admin' && $orgId !== null) {
-  $memberStatsSql .= " WHERE org_id = " . (int) $orgId;
+if ($isOrgScoped) {
+  $memberStatsSql .= " WHERE org_id = ?";
 }
-$memberStatsResult = mysqli_query($conn, $memberStatsSql);
+$memberStatsResult = db_query($conn, $memberStatsSql, $orgParams);
 $memberStats = $memberStatsResult ? mysqli_fetch_assoc($memberStatsResult) : ['total_members' => 0];
-$zonesSql = "SELECT z.id, z.name, z.coordinator_name, z.annual_dues, (SELECT COUNT(*) FROM members m WHERE m.zone_id = z.id" . ($adminRole !== 'super_admin' && $orgId !== null ? " AND m.org_id = " . (int) $orgId : "") . ") AS member_count, (SELECT COUNT(*) FROM subzones sz WHERE sz.zone_id = z.id) AS subzone_count FROM zones z" . $orgZoneClause . " ORDER BY z.name";
-$zonesResult = mysqli_query($conn, $zonesSql);
+$zonesSql = "SELECT z.id, z.name, z.coordinator_name, z.annual_dues, (SELECT COUNT(*) FROM members m WHERE m.zone_id = z.id" . ($isOrgScoped ? " AND m.org_id = ?" : "") . ") AS member_count, (SELECT COUNT(*) FROM subzones sz WHERE sz.zone_id = z.id) AS subzone_count FROM zones z" . $orgZoneClause . " ORDER BY z.name";
+$zonesResult = db_query($conn, $zonesSql, $isOrgScoped ? [(int) $orgId, (int) $orgId] : []);
 $zones = [];
 if ($zonesResult) {
   while ($zone = mysqli_fetch_assoc($zonesResult)) {
     $zone['subzones'] = [];
-    $subzonesResult = mysqli_query(
+    $subzonesResult = db_query(
       $conn,
       "SELECT sz.id, sz.name, sz.coordinator_name, sz.annual_dues, COUNT(m.id) AS member_count
        FROM subzones sz
        INNER JOIN zones z ON z.id = sz.zone_id
        LEFT JOIN members m ON m.subzone_id = sz.id AND m.zone_id = sz.zone_id AND m.org_id = z.org_id
-       WHERE sz.zone_id = " . (int) $zone['id'] . "
+       WHERE sz.zone_id = ?
        GROUP BY sz.id, sz.name, sz.coordinator_name, sz.annual_dues
-       ORDER BY sz.name"
+       ORDER BY sz.name",
+      [(int) $zone['id']]
     );
     if (!$subzonesResult) {
       error_log('Sub-zone member count query failed: ' . mysqli_error($conn));
@@ -75,6 +79,7 @@ if ($zonesResult) {
     <!-- Admin Dashboard CSS -->
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     
@@ -101,7 +106,7 @@ if ($zonesResult) {
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
             <button class="notification-btn" aria-label="Notifications">
               <i class="fa-solid fa-bell"></i>
@@ -676,6 +681,6 @@ if ($zonesResult) {
         });
       });
     </script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

@@ -1,6 +1,7 @@
 <?php
 require_once 'inc/auth.php';
 require_once '../../inc/db.php';
+require_once '../../inc/db-query.php';
 require_once __DIR__ . '/inc/annual-dues.php';
 
 $memberId = (int) $_SESSION['member_id'];
@@ -40,7 +41,14 @@ $profileCompletion = count($profileFields) > 0 ? (int) round(($filledFields / co
 
 $memberOrgId = isset($_SESSION['member_org_id']) ? (int) $_SESSION['member_org_id'] : 0;
 $documentsCount = 0;
-$documentsCountResult = mysqli_query($conn, "SELECT COUNT(*) AS total FROM documents WHERE org_id = $memberOrgId");
+$dashboardZoneId = isset($_SESSION['member_zone_id']) ? (int) $_SESSION['member_zone_id'] : 0;
+$dashboardSubzoneId = isset($_SESSION['member_subzone_id']) ? (int) $_SESSION['member_subzone_id'] : 0;
+// Match the visibility rules used by the member Documents page.
+$documentsCountResult = db_query(
+  $conn,
+  "SELECT COUNT(*) AS total FROM documents d WHERE d.org_id = ? AND ((d.zone_id IS NULL AND d.subzone_id IS NULL) OR d.zone_id = ? OR d.subzone_id = ?)",
+  [$memberOrgId, $dashboardZoneId, $dashboardSubzoneId]
+);
 if ($documentsCountResult) {
   $documentsCountRow = mysqli_fetch_assoc($documentsCountResult);
   $documentsCount = (int) ($documentsCountRow['total'] ?? 0);
@@ -53,7 +61,7 @@ if ($annualDues === null) {
 }
 $outstandingDues = $annualDues['outstanding'];
 
-$nextEventQuery = mysqli_query($conn, "SELECT MIN(event_date) AS next_date, COUNT(*) AS total FROM events WHERE event_date >= CURDATE()");
+$nextEventQuery = db_query($conn, "SELECT MIN(event_date) AS next_date, COUNT(*) AS total FROM events WHERE org_id = ? AND event_date >= CURDATE()", [$memberOrgId]);
 $nextEventDate = null;
 $upcomingEventCount = 0;
 if ($nextEventQuery) {
@@ -63,7 +71,7 @@ if ($nextEventQuery) {
 }
 
 $notifications = [];
-$notificationsResult = mysqli_query($conn, "SELECT id, title, message, is_read, created_at FROM notifications WHERE member_id = $memberId ORDER BY created_at DESC LIMIT 4");
+$notificationsResult = db_query($conn, "SELECT id, title, message, is_read, created_at FROM notifications WHERE member_id = ? ORDER BY created_at DESC LIMIT 4", [$memberId]);
 if ($notificationsResult) {
   while ($notification = mysqli_fetch_assoc($notificationsResult)) {
     $notifications[] = $notification;
@@ -127,6 +135,7 @@ mysqli_stmt_close($recentPaymentsStmt);
     />
     <link rel="stylesheet" href="../../css/preloader.css" />
     <link rel="stylesheet" href="../../css/dashboard.css?v=20261016-annual-zone-dues-1" />
+    <link rel="stylesheet" href="../../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('../inc/preloader.php') ?>
@@ -152,7 +161,7 @@ mysqli_stmt_close($recentPaymentsStmt);
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
 
             <button class="notification-btn" aria-label="Notifications">
@@ -374,6 +383,6 @@ mysqli_stmt_close($recentPaymentsStmt);
         }
       });
     </script>
-    <script src="../../js/preloader.js"></script>
+    <script src="../../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

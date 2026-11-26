@@ -1,13 +1,14 @@
 <?php
 require_once 'inc/auth.php';
 require_once '../../inc/db.php';
+require_once '../../inc/db-query.php';
 
 $memberOrgId = isset($_SESSION['member_org_id']) && $_SESSION['member_org_id'] !== null ? (int) $_SESSION['member_org_id'] : null;
 $memberZoneId = isset($_SESSION['member_zone_id']) && $_SESSION['member_zone_id'] !== null ? (int) $_SESSION['member_zone_id'] : null;
 $memberSubzoneId = isset($_SESSION['member_subzone_id']) && $_SESSION['member_subzone_id'] !== null ? (int) $_SESSION['member_subzone_id'] : null;
 
-$documentsSql = "SELECT d.id, d.title, d.file_path, d.file_type, d.category, z.name AS zone_name, sz.name AS subzone_name FROM documents d LEFT JOIN zones z ON z.id = d.zone_id LEFT JOIN subzones sz ON sz.id = d.subzone_id WHERE d.org_id = " . (int) $memberOrgId . " AND ((d.zone_id IS NULL AND d.subzone_id IS NULL) OR d.zone_id = " . (int) $memberZoneId . " OR d.subzone_id = " . (int) $memberSubzoneId . ") ORDER BY d.created_at DESC";
-$documentsResult = $memberOrgId !== null ? mysqli_query($conn, $documentsSql) : false;
+$documentsSql = "SELECT d.id, d.title, d.file_path, d.file_type, d.category, z.name AS zone_name, sz.name AS subzone_name FROM documents d LEFT JOIN zones z ON z.id = d.zone_id LEFT JOIN subzones sz ON sz.id = d.subzone_id WHERE d.org_id = ? AND ((d.zone_id IS NULL AND d.subzone_id IS NULL) OR d.zone_id = ? OR d.subzone_id = ?) ORDER BY d.created_at DESC";
+$documentsResult = $memberOrgId !== null ? db_query($conn, $documentsSql, [(int) $memberOrgId, (int) $memberZoneId, (int) $memberSubzoneId]) : false;
 $documents = [];
 if ($documentsResult) {
   while ($document = mysqli_fetch_assoc($documentsResult)) {
@@ -38,6 +39,7 @@ if ($documentsResult) {
     />
     <link rel="stylesheet" href="../../css/preloader.css" />
     <link rel="stylesheet" href="../../css/dashboard.css?v=20261009-member-settings-2" />
+    <link rel="stylesheet" href="../../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('../inc/preloader.php') ?>
@@ -63,7 +65,7 @@ if ($documentsResult) {
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
 
             <button class="notification-btn" aria-label="Notifications">
@@ -194,6 +196,6 @@ if ($documentsResult) {
         }
       });
     </script>
-    <script src="../../js/preloader.js"></script>
+    <script src="../../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

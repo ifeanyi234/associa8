@@ -1,6 +1,7 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: upload-document.php');
@@ -42,7 +43,7 @@ if ($visibility === 'subzone') {
         exit;
     }
 
-    $subzoneCheck = mysqli_query($conn, "SELECT sz.id FROM subzones sz INNER JOIN zones z ON z.id = sz.zone_id WHERE sz.id = $subzoneId AND sz.zone_id = $zoneId AND z.org_id = $orgId LIMIT 1");
+    $subzoneCheck = db_query($conn, "SELECT sz.id FROM subzones sz INNER JOIN zones z ON z.id = sz.zone_id WHERE sz.id = ? AND sz.zone_id = ? AND z.org_id = ? LIMIT 1", [(int) $subzoneId, (int) $zoneId, (int) $orgId]);
     if (!$subzoneCheck || mysqli_num_rows($subzoneCheck) === 0) {
         header('Location: upload-document.php?status=error&msg=' . urlencode('The selected sub-zone does not belong to the chosen zone.'));
         exit;
@@ -50,7 +51,7 @@ if ($visibility === 'subzone') {
 }
 
 if ($zoneId > 0) {
-    $zoneCheck = mysqli_query($conn, "SELECT id FROM zones WHERE id = $zoneId AND org_id = $orgId LIMIT 1");
+    $zoneCheck = db_query($conn, "SELECT id FROM zones WHERE id = ? AND org_id = ? LIMIT 1", [(int) $zoneId, (int) $orgId]);
     if (!$zoneCheck || mysqli_num_rows($zoneCheck) === 0) {
         header('Location: upload-document.php?status=error&msg=' . urlencode('The selected zone does not belong to your association.'));
         exit;
@@ -109,7 +110,7 @@ $relativeFilePath = 'uploads/documents/' . $safeFileName;
 $fileSize = round($_FILES['document_file']['size'] / 1024) . ' KB';
 $uploadedBy = null;
 if (!empty($_SESSION['user_id'])) {
-    $userCheck = mysqli_query($conn, 'SELECT id FROM users WHERE id = ' . (int) $_SESSION['user_id'] . ' LIMIT 1');
+    $userCheck = db_query($conn, 'SELECT id FROM users WHERE id = ? LIMIT 1', [(int) $_SESSION['user_id']]);
     if ($userCheck && mysqli_num_rows($userCheck) > 0) {
         $uploadedBy = (int) $_SESSION['user_id'];
     }

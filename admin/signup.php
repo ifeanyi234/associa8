@@ -18,6 +18,7 @@
 
     <!-- Global Stylesheet -->
     <link rel="stylesheet" href="../css/styles.css?v=20261009-password-toggle-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="auth-body">
     <div class="auth-wrapper">

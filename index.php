@@ -12,6 +12,7 @@
     />
     <link rel="shortcut icon" href="images/fav-logo.png" type="image/x-icon" />
     <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/theme.css?v=20261124-1" />
     <script src="https://code.iconify.design/iconify-icon/3.0.2/iconify-icon.min.js"></script>
   </head>
   <body>

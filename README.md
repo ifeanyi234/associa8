@@ -23,7 +23,26 @@ The admin dashboard figures are loaded from association-scoped records; seed rec
 - `css/`, `js/`, `images/`, and `videos/` contain frontend assets.
 - `vendor/` contains Composer-managed PHPMailer dependencies.
 
-## Local Setup
+## Running With Docker
+
+```bash
+cp .env.docker.example .env   # optional: change passwords, add SMTP/Paystack keys
+docker compose up -d --build
+```
+
+| Service    | URL                             | Notes                                                    |
+| ---------- | ------------------------------- | -------------------------------------------------------- |
+| App        | http://localhost:8091/associa8/ | `/` redirects here; PHP 8.2 + Apache                     |
+| phpMyAdmin | http://localhost:8092/          | Sign in with `DB_USER` / `DB_PASSWORD` (default `associa8` / `associa8_dev_password`) |
+| MariaDB    | internal only (`db:3306`)       | 10.11; data persists in the `db_data` volume             |
+
+- `associa8.sql` is imported automatically the **first** time the database volume is created. To re-import from scratch: `docker compose down -v && docker compose up -d`.
+- The container reads all configuration from environment variables (`ASSOCIA8_DB_*`, `ASSOCIA8_MAIL_*`, `ASSOCIA8_PAYSTACK_*`), set from `.env` by `docker-compose.yml`. Uploaded files persist in the `uploads_admin` and `uploads_profile` volumes.
+- The image is a build of the source; after changing code run `docker compose up -d --build app`.
+- Apache in the container refuses requests for `.sql`, `.md`, `tests/`, `migrations/`, `vendor/` and other repository internals.
+- The defaults are for local development. Change every password in `.env` before exposing the stack anywhere else.
+
+## Local Setup (without Docker)
 
 1. Put the project in the web server document root.
 2. Create a local database named `associa8` and import `associa8.sql`.
@@ -84,6 +103,8 @@ CBT appointment times are entered in Africa/Lagos time and stored in UTC. Respon
 
 - Read [PRODUCT-READINESS.md](PRODUCT-READINESS.md) before extending a workflow; it records the current route chain and known gaps.
 - Scope every read and write to the authenticated user's organization and, where applicable, member/zone ownership. Enforce this in the server-side handler, not only in the UI.
-- Use prepared statements for database values, validate uploads by content as well as extension, escape rendered output, and add CSRF protection to state-changing forms.
+- Every value that reaches SQL must be a bound parameter. Use `db_query()`, `db_fetch_one()` or `db_fetch_all()` from `inc/db-query.php` (or `mysqli_prepare`), never string interpolation or `mysqli_real_escape_string`. Use `db_like()` for `LIKE` searches. Table/column names cannot be bound: pass them through `db_identifier()` or an allow-list.
+- Validate uploads by content as well as extension, escape rendered output, and add CSRF protection to state-changing forms.
+- UI styling: `css/theme.css` is the design-system layer (tokens, sidebar, header, cards, tables, forms, buttons, auth pages). It loads after `dashboard.css`/`styles.css` on every page. Change the look there rather than adding inline styles.
 - Update the schema and its setup/migration instructions with any data-model change.
 - Do not commit real credentials, production data, or unredacted mail configuration.

@@ -1,12 +1,13 @@
 <?php
 require_once "inc/auth.php";
 require_once "../inc/db.php";
+require_once "../inc/db-query.php";
 $orgId = isset($_SESSION['org_id']) && $_SESSION['org_id'] !== null ? (int) $_SESSION['org_id'] : null;
 if ($orgId === null || $orgId < 1) {
   header('Location: zones.php?status=error&msg=' . urlencode('Your admin account is not linked to an organization.'));
   exit;
 }
-$zoneOptions = mysqli_query($conn, "SELECT id, name FROM zones WHERE org_id = $orgId ORDER BY name");
+$zoneOptions = db_query($conn, "SELECT id, name FROM zones WHERE org_id = ? ORDER BY name", [$orgId]);
 $selectedZoneId = (int) ($_GET['zone_id'] ?? 0);
 ?>
 <!doctype html>
@@ -22,6 +23,7 @@ $selectedZoneId = (int) ($_GET['zone_id'] ?? 0);
     <link rel="shortcut icon" href="../images/fav-logo.png" type="image/x-icon" />
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
   </head>
   <body class="admin-body">
     <?php include('inc/preloader.php'); ?>
@@ -39,7 +41,7 @@ $selectedZoneId = (int) ($_GET['zone_id'] ?? 0);
           <div class="header-right">
             <div class="header-search">
               <i class="fa-solid fa-magnifying-glass header-search-icon"></i>
-              <input type="text" placeholder="Search...." />
+              <input type="text" placeholder="Search this page…" aria-label="Search this page" />
             </div>
             <button class="notification-btn" aria-label="Notifications" type="button">
               <i class="fa-solid fa-bell"></i>
@@ -145,7 +147,7 @@ $selectedZoneId = (int) ($_GET['zone_id'] ?? 0);
         <?php include('inc/footer.php'); ?>
       </main>
     </div>
-    <script src="../js/admin-sidebar.js"></script>
+    <script src="../js/admin-sidebar.js?v=20261124-1"></script>
     <script>
       window.addEventListener("DOMContentLoaded", () => {
         const params = new URLSearchParams(window.location.search);
@@ -163,6 +165,6 @@ $selectedZoneId = (int) ($_GET['zone_id'] ?? 0);
         window.history.replaceState({}, document.title, window.location.pathname);
       });
     </script>
-    <script src="../js/preloader.js"></script>
+    <script src="../js/preloader.js?v=20261124-1"></script>
   </body>
 </html>

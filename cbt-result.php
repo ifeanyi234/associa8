@@ -34,6 +34,7 @@ unset($_SESSION['applicant_result_id']);
     <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/theme.css?v=20261124-1" />
     <style>
       .result-page { min-height: 100vh; display: grid; place-items: center; padding: 6rem 1.25rem 3rem; background: linear-gradient(135deg, #f8f9fc 0%, #eaf1ff 100%); }
       .result-card { width: min(100%, 560px); padding: 3rem; text-align: center; background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card-strong); }
