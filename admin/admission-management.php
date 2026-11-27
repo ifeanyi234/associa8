@@ -89,7 +89,7 @@ if ($activeExamsResult) {
 
     <!-- Admin Dashboard CSS -->
     <link rel="stylesheet" href="../css/preloader.css" />
-    <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
+    <link rel="stylesheet" href="../css/dashboard.css?v=20261127-admission-actions-1" />
     <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
     <style>
       .admission-actions .dropdown-field {
@@ -189,14 +189,16 @@ if ($activeExamsResult) {
               <h2 class="page-title-main">Admission Management</h2>
               <p class="page-subtitle">Schedules, Applications, CBT, Sponsors & Onboarding</p>
             </div>
-            <a href="add-admission.php" class="btn-outline-primary">
-              <i class="fa-solid fa-user-plus"></i>
-              <span>New Application</span>
-            </a>
-            <a href="admission-applicants-bulk-upload.php" class="btn-outline-primary">
-              <i class="fa-solid fa-upload"></i>
-              <span>Bulk Upload</span>
-            </a>
+            <div class="page-action-buttons">
+              <a href="add-admission.php" class="btn-outline-primary">
+                <i class="fa-solid fa-user-plus"></i>
+                <span>New Application</span>
+              </a>
+              <a href="admission-applicants-bulk-upload.php" class="btn-outline-primary">
+                <i class="fa-solid fa-upload"></i>
+                <span>Bulk Upload</span>
+              </a>
+            </div>
           </div>
 
           <!-- Summary Stat Cards Grid -->

@@ -169,14 +169,13 @@
                     <label for="orgState"
                       >State / Province <span class="required">*</span></label
                     >
-                    <select id="orgState" name="orgState">
-                      <option value="" disabled selected hidden>
-                        Select state / province
-                      </option>
-                      <option value="state1">State 1</option>
-                      <option value="state2">State 2</option>
-                      <option value="state3">State 3</option>
-                    </select>
+                    <input
+                      type="text"
+                      id="orgState"
+                      name="orgState"
+                      placeholder="Enter state / province"
+                      required
+                    />
                   </div>
 
                   <div class="form-group">
@@ -362,18 +361,6 @@
                     />
                   </div>
 
-                  <div class="form-group">
-                    <label for="accOtp"
-                      >OTP <span class="required">*</span></label
-                    >
-                    <input
-                      type="text"
-                      id="accOtp"
-                      name="accOtp"
-                      placeholder="Enter OTP"
-                      maxlength="6"
-                    />
-                  </div>
                 </div>
 
                 <div class="step-actions space-between">

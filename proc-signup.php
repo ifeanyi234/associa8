@@ -30,7 +30,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $accUsername = field('accUsername');
     $accPassword = field('accPassword');
     $accConfirm = field('accConfirmPassword');
-    $accOtp = field('accOtp');
 
     if ($orgName === '' || $orgEmail === '' || $adminEmail === '' || $accUsername === '' || $accPassword === '') {
         header("Location: signup.php?status=error&msg=" . urlencode("Please complete all required fields."));
@@ -86,7 +85,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $query_acc = db_query(
         $conn,
         "INSERT INTO `acc-info` (`org_id`, `username`, `password`, `otp`) VALUES (?, ?, ?, ?)",
-        [$orgId, $accUsername, $hashedPassword, $accOtp]
+        [$orgId, $accUsername, $hashedPassword, '']
     );
     if (!$query_acc) {
         mysqli_rollback($conn);
