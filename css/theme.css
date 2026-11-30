@@ -1,3 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&display=swap");
+
 /* ==========================================================================
    Associa8 design system layer
    Loaded after dashboard.css / styles.css on every page. It re-tunes the
@@ -7,32 +9,34 @@
 
 /* 1. TOKENS ---------------------------------------------------------------- */
 :root {
-  /* Brand */
-  --brand-900: #071a36;
-  --brand-800: #0a2244;
-  --brand-700: #12305c;
-  --accent-600: #1e56c5;
-  --accent-500: #2f6ae0;
-  --accent-100: #e8effc;
-  --accent-50: #f3f7fe;
+  /* Brand: ink + brass (matches the public site, css/site.css) */
+  --brand-900: #060c1d;
+  --brand-800: #0b1530;
+  --brand-700: #1d2d5a;
+  --accent-600: #8a6a22; /* brass, darkened for AA text contrast on white */
+  --accent-500: #c29a4b;
+  --accent-400: #d9b56b;
+  --accent-100: #f7edd8;
+  --accent-50: #fbf6ea;
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
 
-  /* Neutrals */
-  --canvas: #f5f7fb;
+  /* Neutrals (warm paper) */
+  --canvas: #f7f5f0;
   --surface: #ffffff;
-  --surface-sunken: #f8fafc;
-  --line: #e5eaf1;
-  --line-strong: #d4dce7;
-  --ink: #0b1b33;
-  --ink-2: #44546c;
-  --ink-3: #7b889c;
+  --surface-sunken: #faf8f3;
+  --line: #e9e4d8;
+  --line-strong: #d9d2c2;
+  --ink: #121a2e;
+  --ink-2: #4a5468;
+  --ink-3: #7b8496;
 
   /* Status */
-  --ok: #138a4b;
-  --ok-bg: #e9f7ef;
+  --ok: #1b8a54;
+  --ok-bg: #e8f5ee;
   --warn: #a15c07;
   --warn-bg: #fdf3e3;
-  --bad: #c42b2b;
-  --bad-bg: #fdecec;
+  --bad: #c0392b;
+  --bad-bg: #fbeceb;
   --info: var(--accent-600);
   --info-bg: var(--accent-100);
 
@@ -40,15 +44,15 @@
   --r-sm: 8px;
   --r-md: 12px;
   --r-lg: 16px;
-  --shadow-1: 0 1px 2px rgba(11, 27, 51, 0.04), 0 1px 1px rgba(11, 27, 51, 0.02);
-  --shadow-2: 0 4px 16px -4px rgba(11, 27, 51, 0.08), 0 2px 4px -2px rgba(11, 27, 51, 0.04);
-  --shadow-3: 0 18px 40px -12px rgba(11, 27, 51, 0.22);
-  --ring: 0 0 0 3px rgba(47, 106, 224, 0.28);
+  --shadow-1: 0 1px 2px rgba(18, 26, 46, 0.05);
+  --shadow-2: 0 10px 30px -14px rgba(18, 26, 46, 0.2);
+  --shadow-3: 0 24px 60px -20px rgba(6, 12, 29, 0.4);
+  --ring: 0 0 0 3px rgba(194, 154, 75, 0.4);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   /* Map onto the legacy tokens used throughout dashboard.css */
   --admin-bg: var(--canvas);
-  --sidebar-bg: var(--surface);
+  --sidebar-bg: var(--brand-800);
   --card-bg: var(--surface);
   --border-color: var(--line);
   --border-subtle: var(--line-strong);
@@ -94,7 +98,7 @@ body.admin-body {
 }
 
 ::selection {
-  background: rgba(47, 106, 224, 0.18);
+  background: rgba(194, 154, 75, 0.22);
 }
 
 /* One consistent, visible keyboard focus style everywhere. */
@@ -159,19 +163,71 @@ body.admin-body {
 .admin-sidebar {
   width: var(--sidebar-width);
   padding: 1.25rem 0.875rem 1rem;
-  border-right: 1px solid var(--line);
-  background: var(--surface);
+  border-right: 0;
+  background:
+    radial-gradient(120% 40% at 100% 0%, rgba(194, 154, 75, 0.14), transparent 70%),
+    var(--brand-800);
+  color: rgba(244, 241, 234, 0.72);
   scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
 }
 
 .sidebar-brand {
-  padding: 0.25rem 0.625rem 1.5rem;
+  display: grid;
+  gap: 1rem;
+  padding: 0.25rem 0.375rem 1.25rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 .sidebar-brand img,
 .sidebar-brand-logo {
-  width: 64px !important;
-  height: auto;
+  width: auto !important;
+  height: 34px;
+}
+.tenant-card {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  min-width: 0;
+}
+.tenant-mark {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, var(--accent-400), var(--accent-500));
+  color: var(--brand-900);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.tenant-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.tenant-text strong {
+  color: #f4f1ea;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tenant-text small {
+  color: rgba(244, 241, 234, 0.5);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sidebar-menu {
@@ -183,7 +239,7 @@ body.admin-body {
   min-height: 40px;
   padding: 0.5rem 0.75rem;
   border-radius: var(--r-sm);
-  color: var(--ink-2);
+  color: rgba(244, 241, 234, 0.72);
   font-weight: 550;
   font-size: 0.875rem;
   transition: background-color var(--transition-fast), color var(--transition-fast);
@@ -192,28 +248,28 @@ body.admin-body {
 .sidebar-link svg {
   font-size: 0.95rem;
   width: 18px;
-  color: var(--ink-3);
+  color: rgba(244, 241, 234, 0.45);
   transition: color var(--transition-fast);
 }
 .sidebar-link:hover,
 .sidebar-item.open > .sidebar-link {
-  background: var(--surface-sunken);
-  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4f1ea;
 }
 .sidebar-link:hover i,
 .sidebar-item.open > .sidebar-link i {
-  color: var(--ink-2);
+  color: rgba(244, 241, 234, 0.8);
 }
 
-/* Active page: tinted pill with an accent rail instead of a solid navy block. */
+/* Active page: brass tint with a brass rail. */
 .sidebar-link.active,
 .sidebar-menu > .sidebar-item > .sidebar-link.active {
-  background: var(--accent-100);
-  color: var(--accent-600);
+  background: rgba(217, 181, 107, 0.14);
+  color: var(--accent-400);
   font-weight: 650;
 }
 .sidebar-link.active i {
-  color: var(--accent-600);
+  color: var(--accent-400);
 }
 .sidebar-menu > .sidebar-item > .sidebar-link.active::before {
   content: "";
@@ -223,7 +279,7 @@ body.admin-body {
   bottom: 8px;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: var(--accent-600);
+  background: var(--accent-400);
 }
 
 .sidebar-arrow {
@@ -234,7 +290,7 @@ body.admin-body {
 
 .sidebar-submenu {
   margin-left: 1.3rem;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
   gap: 1px;
 }
 .sidebar-item.open > .sidebar-submenu {
@@ -247,36 +303,41 @@ body.admin-body {
   margin-left: 0.375rem;
   font-size: 0.8125rem;
   font-weight: 500;
+  color: rgba(244, 241, 234, 0.62);
 }
 .sidebar-submenu .sidebar-link i {
   display: none;
 }
 .sidebar-submenu .sidebar-link:hover {
-  background: var(--surface-sunken);
-  color: var(--ink);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f4f1ea;
   font-weight: 500;
 }
 .sidebar-submenu .sidebar-link.active {
-  background: var(--accent-50);
-  color: var(--accent-600);
+  background: rgba(217, 181, 107, 0.12);
+  color: var(--accent-400);
   font-weight: 650;
 }
 
 .sidebar-footer {
   margin-top: 0.75rem;
   padding-top: 0.75rem;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 .sidebar-footer .sidebar-link:hover {
-  background: var(--bad-bg);
-  color: var(--bad);
+  background: rgba(192, 57, 43, 0.18);
+  color: #f5b4ab;
 }
 .sidebar-footer .sidebar-link:hover i {
-  color: var(--bad);
+  color: #f5b4ab;
+}
+.sidebar-toggle-btn {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f4f1ea !important;
 }
 
 .sidebar-overlay.active {
-  background: rgba(7, 26, 54, 0.45);
+  background: rgba(6, 12, 29, 0.5);
   backdrop-filter: blur(2px);
 }
 
@@ -377,8 +438,9 @@ body.admin-body {
   flex-wrap: wrap;
 }
 .page-title-main {
-  font-size: 1.5rem;
-  font-weight: 750;
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.25;
   color: var(--ink);
@@ -408,7 +470,7 @@ body.admin-body {
   padding: 1.75rem 2rem;
   border-radius: var(--r-lg);
   background:
-    radial-gradient(120% 140% at 100% 0%, rgba(47, 106, 224, 0.45) 0%, rgba(47, 106, 224, 0) 55%),
+    radial-gradient(120% 140% at 100% 0%, rgba(194, 154, 75, 0.38) 0%, rgba(194, 154, 75, 0) 55%),
     linear-gradient(135deg, var(--brand-800) 0%, var(--brand-900) 100%);
   box-shadow: var(--shadow-2);
 }
@@ -427,8 +489,9 @@ body.admin-body {
   z-index: 1;
 }
 .welcome-title {
-  font-size: 1.375rem;
-  font-weight: 750;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 500;
   letter-spacing: -0.02em;
 }
 .welcome-subtitle {
@@ -505,8 +568,8 @@ body.admin-body {
 }
 
 .icon-blue {
-  background: var(--accent-100) !important;
-  color: var(--accent-600) !important;
+  background: #e8ebf3 !important;
+  color: var(--brand-700) !important;
 }
 .icon-green {
   background: var(--ok-bg) !important;
@@ -532,8 +595,9 @@ body.admin-body {
   gap: 1rem;
 }
 .dashboard-card-title {
-  font-size: 0.975rem;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 500;
   letter-spacing: -0.01em;
   color: var(--ink);
 }
@@ -639,6 +703,60 @@ body.admin-body {
   color: var(--ink-3);
   font-weight: 500;
   letter-spacing: 0;
+}
+
+/* Legend dots match the member-status chart: active / pending / suspended. */
+.legend-dot.active {
+  background-color: #1b8a54;
+}
+.legend-dot.pending {
+  background-color: #c29a4b;
+}
+.legend-dot.suspended {
+  background-color: #c0392b;
+}
+
+/* Brand alignment: components in dashboard.css that hard-code blue. */
+.structure-form-icon,
+.badge-pill.status-completed,
+.badge-onboarding,
+.role-admin,
+.admission-actions.show .btn-action-trigger {
+  background: #e8ebf3 !important;
+  color: var(--brand-700) !important;
+}
+.suspension-stat-value.text-primary {
+  color: var(--brand-700);
+}
+.score-pass {
+  color: var(--ok);
+}
+.admission-actions .dropdown-item i {
+  color: var(--ink-3);
+}
+.info-tip-trigger:focus-visible {
+  color: var(--accent-600);
+}
+.alert-info {
+  background: var(--accent-50);
+  border-color: var(--accent-100);
+  color: var(--accent-600);
+}
+.btn-action-edit {
+  background: #e8ebf3;
+  color: var(--brand-700);
+  border-color: transparent;
+}
+.btn-action-edit:hover {
+  background: var(--brand-700);
+  border-color: var(--brand-700);
+  color: #fff;
+}
+.member-profile-save:hover {
+  background: var(--brand-700);
+}
+.datetime-range-picker input:focus {
+  border-color: var(--accent-500);
 }
 
 /* 9. TABLES --------------------------------------------------------------------- */
@@ -1037,7 +1155,11 @@ button:disabled,
 .member-profile-edit {
   border-radius: var(--r-lg);
 }
-.structure-form-heading {
+.structure-form-heading,
+.app-modal-title,
+.list-card-dark-header {
+  font-family: var(--font-display);
+  font-weight: 500;
   letter-spacing: -0.01em;
 }
 
@@ -1205,7 +1327,7 @@ button:disabled,
 .auth-body .auth-form input:focus {
   outline: none;
   border-color: rgba(120, 160, 255, 0.7);
-  box-shadow: 0 0 0 3px rgba(47, 106, 224, 0.35);
+  box-shadow: 0 0 0 3px rgba(194, 154, 75, 0.4);
 }
 .auth-body .btn-auth-submit {
   border-radius: 12px;
@@ -1238,4 +1360,280 @@ button:disabled,
 }
 .auth-switch a:hover {
   text-decoration-color: #fff;
+}
+
+/* ==========================================================================
+   16. BILLING (admin/billing.php) and sidebar plan card
+   ========================================================================== */
+.billing-notice {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--r-md);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.billing-notice.is-success {
+  background: var(--ok-bg);
+  color: #166c43;
+  border: 1px solid #c6e6d4;
+}
+.billing-notice.is-error {
+  background: var(--bad-bg);
+  color: #9b2c20;
+  border: 1px solid #f2cdc8;
+}
+.billing-notice i {
+  margin-top: 0.15rem;
+}
+.billing-notice code {
+  font-size: 0.82rem;
+  background: rgba(255, 255, 255, 0.6);
+  padding: 0.05rem 0.35rem;
+  border-radius: 6px;
+}
+.billing-status {
+  display: grid;
+  grid-template-columns: 1.3fr repeat(3, 1fr);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+}
+.billing-status > div {
+  display: grid;
+  gap: 0.3rem;
+  align-content: start;
+  padding: 1.25rem 1.4rem;
+  border-right: 1px solid var(--line);
+}
+.billing-status > div:last-child {
+  border-right: 0;
+}
+.billing-status > div:first-child {
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgba(194, 154, 75, 0.28), transparent 60%),
+    var(--brand-800);
+  color: #f4f1ea;
+}
+.billing-status > div:first-child .billing-eyebrow {
+  color: var(--accent-400);
+}
+.billing-eyebrow {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.billing-plan-name {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+.billing-plan-price {
+  color: rgba(244, 241, 234, 0.7);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.billing-muted {
+  color: var(--ink-3);
+  font-size: 0.85rem;
+}
+.billing-badge {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+.billing-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.billing-badge.is-active {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.billing-badge.is-trial {
+  background: var(--accent-100);
+  color: var(--accent-600);
+}
+.billing-badge.is-expired {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.billing-section-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.3rem;
+  margin-top: 0.5rem;
+}
+.billing-plans {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+.billing-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.billing-plan.is-current {
+  border-color: var(--accent-500);
+  box-shadow: inset 0 0 0 1px var(--accent-500), var(--shadow-2);
+}
+.billing-plan-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.billing-plan h4 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.3rem;
+}
+.billing-chip {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--accent-100);
+  color: var(--accent-600);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.billing-plan-amount {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.billing-plan-amount span {
+  font-family: inherit;
+  font-size: 0.85rem;
+  color: var(--ink-3);
+}
+.billing-plan ul {
+  list-style: none;
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.75rem 0 0;
+  border-top: 1px dashed var(--line);
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+.billing-plan ul li::before {
+  content: "✓";
+  color: var(--accent-600);
+  font-weight: 800;
+  margin-right: 0.45rem;
+}
+.billing-plan form {
+  margin-top: auto;
+}
+.billing-plan form button {
+  width: 100%;
+}
+.billing-ref {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+}
+.billing-empty {
+  text-align: center;
+  color: var(--ink-3);
+  padding: 2rem !important;
+}
+
+/* Sidebar plan card */
+.plan-card {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.75rem 0 0.25rem;
+  padding: 0.8rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(244, 241, 234, 0.75);
+  font-size: 0.78rem;
+  text-decoration: none;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+.plan-card:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(217, 181, 107, 0.35);
+}
+.plan-card strong {
+  color: #f4f1ea;
+  font-size: 0.85rem;
+}
+.plan-card .plan-card-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+.plan-card .plan-card-tag {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(217, 181, 107, 0.18);
+  color: var(--accent-400);
+  font-weight: 800;
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.plan-card .plan-card-tag.is-warn {
+  background: rgba(192, 57, 43, 0.25);
+  color: #f5b4ab;
+}
+.plan-card .plan-card-bar {
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.plan-card .plan-card-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent-400);
+}
+
+@media (max-width: 1100px) {
+  .billing-status {
+    grid-template-columns: 1fr 1fr;
+  }
+  .billing-status > div:nth-child(2) {
+    border-right: 0;
+  }
+  .billing-status > div:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--line);
+  }
+  .billing-plans {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .billing-status {
+    grid-template-columns: 1fr;
+  }
+  .billing-status > div {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
 }

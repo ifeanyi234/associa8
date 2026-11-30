@@ -1,8 +1,20 @@
+# --- Never serve secrets, dumps, notes or internals ---------------------------
+# .env / .env.production / .git* and any other dotfile
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>
+<FilesMatch "\.(sql|md|lock|example|log|sh|ya?ml)$|^(composer\.json|Dockerfile)$">
+  Require all denied
+</FilesMatch>
+
 RewriteEngine On
 RewriteBase /associa8/
 
 # Uploaded documents must be served through the authorization-checked download route.
 RewriteRule ^admin/uploads/documents/ - [F,L,NC]
+
+# Server-side folders are only ever included by PHP, never requested directly.
+RewriteRule ^(inc|admin/inc|admin/member/inc|tests|db|docker|vendor)(/|$) - [F,L,NC]
 
 # Only redirect GET/HEAD requests, never POST (POST redirects lose form data)
 RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$

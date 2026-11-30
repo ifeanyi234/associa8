@@ -1,5 +1,8 @@
 name: associa8
 
+# All configuration and secrets come from `.env` in this folder (copy .env.example).
+# Nothing secret is written in this file.
+
 services:
   app:
     build: .
@@ -7,19 +10,28 @@ services:
     restart: unless-stopped
     ports:
       - "8091:80"
+    # Only the values the app needs are passed in (not the database root password).
     environment:
+      # Inside Docker the database is always the `db` service, whatever .env says for MAMP.
       ASSOCIA8_DB_HOST: db
-      ASSOCIA8_DB_NAME: ${DB_NAME:-associa8}
-      ASSOCIA8_DB_USER: ${DB_USER:-associa8}
-      ASSOCIA8_DB_PASSWORD: ${DB_PASSWORD:-associa8_dev_password}
-      ASSOCIA8_MAIL_HOST: ${MAIL_HOST:-}
-      ASSOCIA8_MAIL_USERNAME: ${MAIL_USERNAME:-}
-      ASSOCIA8_MAIL_PASSWORD: ${MAIL_PASSWORD:-}
-      ASSOCIA8_MAIL_PORT: ${MAIL_PORT:-465}
-      ASSOCIA8_MAIL_FROM: ${MAIL_FROM:-}
-      ASSOCIA8_MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Associa8}
-      ASSOCIA8_PAYSTACK_SECRET: ${PAYSTACK_SECRET:-}
-      ASSOCIA8_PAYSTACK_PUBLIC: ${PAYSTACK_PUBLIC:-}
+      ASSOCIA8_DB_PORT: "3306"
+      ASSOCIA8_APP_URL: ${ASSOCIA8_APP_URL:-}
+      ASSOCIA8_DB_NAME: ${ASSOCIA8_DB_NAME:-}
+      ASSOCIA8_DB_USER: ${ASSOCIA8_DB_USER:-}
+      ASSOCIA8_DB_PASSWORD: ${ASSOCIA8_DB_PASSWORD:-}
+      ASSOCIA8_MAIL_HOST: ${ASSOCIA8_MAIL_HOST:-}
+      ASSOCIA8_MAIL_USERNAME: ${ASSOCIA8_MAIL_USERNAME:-}
+      ASSOCIA8_MAIL_PASSWORD: ${ASSOCIA8_MAIL_PASSWORD:-}
+      ASSOCIA8_MAIL_PORT: ${ASSOCIA8_MAIL_PORT:-}
+      ASSOCIA8_MAIL_FROM: ${ASSOCIA8_MAIL_FROM:-}
+      ASSOCIA8_MAIL_FROM_NAME: ${ASSOCIA8_MAIL_FROM_NAME:-}
+      ASSOCIA8_MAIL_REPLY_TO: ${ASSOCIA8_MAIL_REPLY_TO:-}
+      ASSOCIA8_CONTACT_EMAIL: ${ASSOCIA8_CONTACT_EMAIL:-}
+      ASSOCIA8_PAYSTACK_SECRET: ${ASSOCIA8_PAYSTACK_SECRET:-}
+      ASSOCIA8_PAYSTACK_PUBLIC: ${ASSOCIA8_PAYSTACK_PUBLIC:-}
+      ASSOCIA8_PAYSTACK_PLAN_BASIC: ${ASSOCIA8_PAYSTACK_PLAN_BASIC:-}
+      ASSOCIA8_PAYSTACK_PLAN_PROFESSIONAL: ${ASSOCIA8_PAYSTACK_PLAN_PROFESSIONAL:-}
+      ASSOCIA8_PAYSTACK_PLAN_ELITE: ${ASSOCIA8_PAYSTACK_PLAN_ELITE:-}
     volumes:
       - uploads_admin:/var/www/html/associa8/admin/uploads
       - uploads_profile:/var/www/html/associa8/admin/member/uploads
@@ -32,15 +44,15 @@ services:
     container_name: associa8-db
     restart: unless-stopped
     environment:
-      MARIADB_DATABASE: ${DB_NAME:-associa8}
-      MARIADB_USER: ${DB_USER:-associa8}
-      MARIADB_PASSWORD: ${DB_PASSWORD:-associa8_dev_password}
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-associa8_root_dev_password}
+      MARIADB_DATABASE: ${ASSOCIA8_DB_NAME:?Set ASSOCIA8_DB_NAME in .env}
+      MARIADB_USER: ${ASSOCIA8_DB_USER:?Set ASSOCIA8_DB_USER in .env}
+      MARIADB_PASSWORD: ${ASSOCIA8_DB_PASSWORD:?Set ASSOCIA8_DB_PASSWORD in .env}
+      MARIADB_ROOT_PASSWORD: ${ASSOCIA8_DB_ROOT_PASSWORD:?Set ASSOCIA8_DB_ROOT_PASSWORD in .env}
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_general_ci"]
     volumes:
       - db_data:/var/lib/mysql
       # Imported once, on first start with an empty volume.
-      - ./associa8.sql:/docker-entrypoint-initdb.d/01-associa8.sql:ro
+      - ./db/associa8.sql:/docker-entrypoint-initdb.d/01-associa8.sql:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s

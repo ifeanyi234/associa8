@@ -239,7 +239,7 @@ foreach ($transactions as $transaction) {
     <!-- Admin Dashboard CSS -->
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
-    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261130-1" />
   </head>
   <body class="admin-body">
     <!-- PRELOADER -->
@@ -769,7 +769,7 @@ filterPills.forEach((pill) => {
             datasets: [{
               label: "Collected",
               data: <?php echo json_encode($monthlyCollected); ?>,
-              backgroundColor: "#22c55e",
+              backgroundColor: "#1d2d5a",
               borderRadius: 3,
               barThickness: 16
             }]

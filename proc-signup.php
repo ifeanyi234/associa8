@@ -1,6 +1,7 @@
 <?php
 require_once "inc/db.php";
 require_once "inc/db-query.php";
+require_once "inc/subscription.php";
 
 function field($key) {
     return isset($_POST[$key]) ? trim((string) $_POST[$key]) : '';
@@ -16,15 +17,21 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $orgCountry = field('orgCountry');
     $orgState = field('orgState');
     $orgPricing = field('orgPricing');
+    if (!subscription_plan($orgPricing)) {
+        $orgPricing = 'basic';
+    }
     $orgMembers = (int) field('orgMembers');
 
     // 2. Admin Data
     $adminFirstName = field('adminFirstName');
     $adminLastName = field('adminLastName');
     $adminEmail = field('adminEmail');
-    $adminPhone = field('adminPhone');
+    // admin-info.phone is a BIGINT column: keep digits only.
+    $adminPhone = preg_replace('/\D+/', '', field('adminPhone'));
     $adminJobTitle = field('adminJobTitle');
-    $adminRole = field('adminRole');
+    // Whoever registers the organisation owns it. Only super_admin can manage
+    // administrators, and other values (e.g. the old "manager") cannot sign in.
+    $adminRole = 'super_admin';
 
     // 3. Account Data
     $accUsername = field('accUsername');
@@ -37,6 +44,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
     if (!filter_var($orgEmail, FILTER_VALIDATE_EMAIL) || !filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
         header("Location: signup.php?status=error&msg=" . urlencode("Please enter valid email addresses."));
+        exit;
+    }
+
+    if (strlen($accPassword) < 8) {
+        header("Location: signup.php?status=error&msg=" . urlencode("Choose a password of at least 8 characters."));
         exit;
     }
 
@@ -99,12 +111,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $conn,
         "INSERT INTO `admin-info` (`org_id`, `acc_id`, `first-name`, `last-name`, `email`, `phone`, `job-title`, `role`)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        [$orgId, $accId, $adminFirstName, $adminLastName, $adminEmail, $adminPhone, $adminJobTitle, $adminRole]
+        [$orgId, $accId, $adminFirstName, $adminLastName, $adminEmail, $adminPhone !== '' ? $adminPhone : null, $adminJobTitle, $adminRole]
     );
 
-    if ($query_admin) {
-        mysqli_commit($conn);
-        header("Location: signup.php?status=success");
+    // Basic starts a free trial; paid-from-day-one plans wait for the first Paystack payment.
+    if ($query_admin && subscription_start($conn, $orgId, $orgPricing) && mysqli_commit($conn)) {
+        $trialDays = (int) (subscription_plan($orgPricing)['trial_days'] ?? 0);
+        header("Location: signup.php?status=success&plan=" . urlencode($orgPricing) . ($trialDays > 0 ? '&trial=' . $trialDays : ''));
         exit;
     }
 

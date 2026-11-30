@@ -42,6 +42,11 @@ if (!$memberAvatarRow) {
     exit('Your member profile could not be found.');
 }
 $memberPhotoPath = (string) ($memberAvatarRow['profile_photo_path'] ?? '');
+// Fall back to initials when the stored photo file is missing (avoids a broken image).
+$memberPhotoFile = basename(str_replace('\\', '/', $memberPhotoPath));
+$memberPhotoPath = ($memberPhotoFile !== '' && is_file(__DIR__ . '/../uploads/profile-photos/' . $memberPhotoFile))
+    ? 'uploads/profile-photos/' . rawurlencode($memberPhotoFile)
+    : '';
 $memberAvatarLabel = trim((string) ($_SESSION['member_name'] ?? '')) ?: 'Member';
 
 $memberNameParts = preg_split('/\s+/', trim($_SESSION['member_name'] ?? '')) ?: [];

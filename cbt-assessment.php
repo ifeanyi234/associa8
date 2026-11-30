@@ -124,43 +124,20 @@ foreach ($savedOrder['question_ids'] as $questionId) {
 }
 ?>
 <!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title><?php echo htmlspecialchars($assessment['title']); ?> - Associa8</title>
-    <link rel="shortcut icon" href="images/fav-logo.png" type="image/x-icon" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-    <link rel="stylesheet" href="css/styles.css" />
-    <link rel="stylesheet" href="css/theme.css?v=20261124-1" />
-    <style>
-      .assessment-page { min-height: 100vh; padding: 7rem 1.25rem 3rem; background: #f8f9fc; user-select: none; -webkit-user-select: none; }
-      .assessment-shell { width: min(100%, 900px); margin: auto; }
-      .assessment-header, .question-card { background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-card); }
-      .assessment-header { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: 1.5rem; margin-bottom: 1.25rem; }
-      .assessment-header h1 { margin: 0; font-size: clamp(1.4rem, 3vw, 2rem); }
-      .countdown { min-width: 120px; padding: .7rem 1rem; border-radius: var(--radius-pill); text-align: center; font-weight: 800; color: #fff; background: var(--color-dark-blue); }
-      .question-card { display: none; padding: 1.5rem; margin-bottom: 1rem; }
-      .question-card.is-active { display: block; }
-      .question-card h2 { font-size: 1.05rem; margin-bottom: 1rem; }
-      .answer-option { display: flex; gap: .65rem; align-items: flex-start; padding: .75rem; margin-top: .5rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); cursor: pointer; }
-      .answer-option:hover { border-color: var(--color-accent); background: var(--color-accent-light); }
-      .quiz-progress { margin: 0 0 1rem; color: var(--color-text-muted); font-size: .9rem; font-weight: 700; }
-      .quiz-navigation { display: flex; justify-content: space-between; gap: .75rem; }
-      .quiz-navigation button { min-width: 130px; border: 0; cursor: pointer; }
-      .submit-assessment { margin-left: auto; }
-      @media (max-width: 600px) { .assessment-header { align-items: flex-start; flex-direction: column; } .countdown { width: 100%; } }
-    </style>
+    <?php $pageTitle = ($assessment['title'] ?? 'Assessment') . ' — Associa8'; include __DIR__ . '/inc/site-head.php'; ?>
   </head>
-  <body>
+  <body class="site">
+    <header class="exam-top">
+      <img src="images/brand-logo-white.png" alt="Associa8" />
+      <span class="btn btn-ghost-dark btn-sm" style="pointer-events:none"><iconify-icon icon="ph:lock-key-bold"></iconify-icon> Secure assessment</span>
+    </header>
     <main class="assessment-page">
       <div class="assessment-shell">
         <header class="assessment-header">
           <div>
-            <p style="margin: 0 0 .35rem; color: var(--color-text-muted);">Associa8 CBT assessment</p>
+            <p>Entrance assessment</p>
             <h1><?php echo htmlspecialchars($assessment['title']); ?></h1>
           </div>
           <div class="countdown" id="countdown" aria-live="polite">--:--</div>
@@ -171,7 +148,7 @@ foreach ($savedOrder['question_ids'] as $questionId) {
             <section class="question-card<?php echo $index === 0 ? ' is-active' : ''; ?>" data-question-index="<?php echo $index; ?>">
               <h2><?php echo ($index + 1) . '. ' . htmlspecialchars($question['question_text']); ?></h2>
               <?php if (!empty($question['image_path'])): ?>
-                <img src="<?php echo 'admin/' . htmlspecialchars($question['image_path'], ENT_QUOTES, 'UTF-8'); ?>" alt="Question image" style="display:block;max-width:100%;height:auto;margin:0 0 1rem;border-radius:var(--radius-sm);" />
+                <img src="<?php echo 'admin/' . htmlspecialchars($question['image_path'], ENT_QUOTES, 'UTF-8'); ?>" alt="Question image" style="display:block;max-width:100%;height:auto;margin:0 0 1rem;" />
               <?php endif; ?>
               <?php foreach ($question['option_order'] as $option): ?>
                 <?php $column = 'option_' . strtolower($option); ?>
@@ -185,9 +162,9 @@ foreach ($savedOrder['question_ids'] as $questionId) {
             </section>
           <?php endforeach; ?>
           <div class="quiz-navigation">
-            <button class="btn btn-outline" type="button" id="previousQuestion">Previous</button>
-            <button class="btn btn-primary" type="button" id="nextQuestion">Next</button>
-            <button class="btn btn-primary submit-assessment" type="submit" id="submitAssessment">Submit assessment</button>
+            <button class="btn btn-ghost" type="button" id="previousQuestion">Previous</button>
+            <button class="btn btn-ink" type="button" id="nextQuestion">Next</button>
+            <button class="btn btn-brass submit-assessment" type="submit" id="submitAssessment">Submit assessment</button>
           </div>
         </form>
       </div>
@@ -307,7 +284,7 @@ foreach ($savedOrder['question_ids'] as $questionId) {
       <div class="app-modal-backdrop" data-modal-close></div>
       <div class="app-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="appModalTitle" tabindex="-1">
         <button class="app-modal-close" type="button" data-modal-close aria-label="Close dialog">
-          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          &times;
         </button>
         <div class="app-modal-icon" aria-hidden="true"></div>
         <h2 class="app-modal-title" id="appModalTitle"></h2>

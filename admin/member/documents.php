@@ -39,7 +39,7 @@ if ($documentsResult) {
     />
     <link rel="stylesheet" href="../../css/preloader.css" />
     <link rel="stylesheet" href="../../css/dashboard.css?v=20261009-member-settings-2" />
-    <link rel="stylesheet" href="../../css/theme.css?v=20261124-1" />
+    <link rel="stylesheet" href="../../css/theme.css?v=20261130-1" />
   </head>
   <body class="admin-body">
     <?php include('../inc/preloader.php') ?>

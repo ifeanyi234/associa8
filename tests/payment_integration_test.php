@@ -11,7 +11,7 @@ if (
     || strpos($paymentPage, 'id="show-dues-payment-amount"') === false
     || strpos($paymentPage, 'aria-expanded="false"') === false
     || strpos($paymentPage, 'id="dues-payment-amount-fields" hidden') === false
-    || strpos($paymentPage, '>Pay up</button>') === false
+    || strpos($paymentPage, '>Pay dues</button>') === false
     || strpos($paymentPage, 'name="amount"') === false
     || strpos($paymentPage, 'margin-top: 0.75rem;') === false
     || strpos($paymentPage, 'max="<?php echo htmlspecialchars(number_format($outstanding, 2, \'.\', \'\')') === false

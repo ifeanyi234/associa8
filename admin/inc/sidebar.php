@@ -3,8 +3,23 @@
 <?php endif; ?>
 <?php $currentAdminPage = basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')); ?>
 <aside class="admin-sidebar" id="adminSidebar">
+        <?php
+          $tenantName = trim((string) ($_SESSION['admin_organization_name'] ?? '')) ?: 'Your organisation';
+          $tenantTypes = require __DIR__ . '/../../inc/org-types.php';
+          $tenantTypeKey = (string) ($_SESSION['admin_organization_type'] ?? '');
+          $tenantType = $tenantTypes[$tenantTypeKey][0] ?? ($tenantTypeKey !== '' ? ucwords(str_replace(['-', '_'], ' ', $tenantTypeKey)) : 'Organisation');
+          $tenantWords = preg_split('/\s+/', $tenantName) ?: [];
+          $tenantInitials = strtoupper(substr($tenantWords[0] ?? 'A', 0, 1) . substr($tenantWords[1] ?? '', 0, 1));
+        ?>
         <div class="sidebar-brand">
-          <a href="dashboard.php" aria-label="Associa8 dashboard"><img src="../images/brand-logo-dark.png" alt="Associa8" class="sidebar-brand-logo" /></a>
+          <a href="dashboard.php" aria-label="Associa8 dashboard"><img src="../images/brand-logo-white.png" alt="Associa8" class="sidebar-brand-logo" /></a>
+          <div class="tenant-card" title="<?php echo htmlspecialchars($tenantName, ENT_QUOTES, 'UTF-8'); ?>">
+            <span class="tenant-mark" aria-hidden="true"><?php echo htmlspecialchars($tenantInitials, ENT_QUOTES, 'UTF-8'); ?></span>
+            <span class="tenant-text">
+              <strong><?php echo htmlspecialchars($tenantName, ENT_QUOTES, 'UTF-8'); ?></strong>
+              <small><?php echo htmlspecialchars($tenantType, ENT_QUOTES, 'UTF-8'); ?></small>
+            </span>
+          </div>
         </div>
 
         <ul class="sidebar-menu">
@@ -249,6 +264,14 @@
                   </div>
                 </a>
               </li>
+              <li>
+                <a href="billing.php" class="sidebar-link">
+                  <div class="sidebar-link-content">
+                    <i class="fa-solid fa-credit-card"></i>
+                    <span>Billing &amp; Plan</span>
+                  </div>
+                </a>
+              </li>
             </ul>
           </li>
           <?php endif; ?>
@@ -289,6 +312,33 @@
           <?php endif; ?>
         </ul>
 
+        <?php if (isset($adminSubscriptionState) && is_array($adminSubscriptionState)): ?>
+          <?php
+            $sidebarPlans = subscription_plans();
+            $sidebarPlanName = $sidebarPlans[$adminSubscriptionState['plan']]['name'] ?? 'Plan';
+            $sidebarDays = (int) $adminSubscriptionState['days_left'];
+            $sidebarWarn = !$adminSubscriptionState['has_access'] || $sidebarDays <= 7;
+            $sidebarTrialTotal = max(1, (int) ($sidebarPlans[$adminSubscriptionState['plan']]['trial_days'] ?? 30));
+          ?>
+          <a class="plan-card" href="billing.php" aria-label="Billing and plan">
+            <span class="plan-card-row">
+              <strong><?php echo htmlspecialchars($sidebarPlanName, ENT_QUOTES, 'UTF-8'); ?> plan</strong>
+              <span class="plan-card-tag<?php echo $sidebarWarn ? ' is-warn' : ''; ?>"><?php echo htmlspecialchars($adminSubscriptionState['in_trial'] ? 'Trial' : ($adminSubscriptionState['has_access'] ? 'Active' : 'Expired'), ENT_QUOTES, 'UTF-8'); ?></span>
+            </span>
+            <span>
+              <?php if (!$adminSubscriptionState['has_access']): ?>
+                Renew to restore access
+              <?php elseif ($adminSubscriptionState['in_trial']): ?>
+                <?php echo $sidebarDays; ?> day<?php echo $sidebarDays === 1 ? '' : 's'; ?> of free trial left
+              <?php else: ?>
+                Renews in <?php echo $sidebarDays; ?> day<?php echo $sidebarDays === 1 ? '' : 's'; ?>
+              <?php endif; ?>
+            </span>
+            <?php if ($adminSubscriptionState['in_trial']): ?>
+              <span class="plan-card-bar"><i style="width: <?php echo max(4, min(100, (int) round(100 * $sidebarDays / $sidebarTrialTotal))); ?>%"></i></span>
+            <?php endif; ?>
+          </a>
+        <?php endif; ?>
         <div class="sidebar-footer">
           <a href="logout.php" class="sidebar-link">
             <div class="sidebar-link-content">
@@ -314,7 +364,8 @@
       "cbt-result-detail": "cbt-results",
       "add-payment": "financial",
       "add-attendance": "attendance",
-      "add-event": "events", "event-attendance": "events"
+      "add-event": "events", "event-attendance": "events",
+      "billing-callback": "billing"
     };
     var name = function (path) { return (path.split("/").pop() || "index").replace(/\.php$/i, ""); };
     var current = name(window.location.pathname);

@@ -16,100 +16,61 @@ if (isset($_GET['error'])) {
     }
 }
 ?>
+
+<?php
+$pageTitle = 'Member sign in — Associa8';
+$assetBase = '';
+$authQuote = 'Your membership, <em>in your pocket</em>.';
+$authBlurb = 'Pay dues and levies, book seats at functions, read your organisation’s documents and write to the secretariat.';
+?>
 <!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Member Login - Associa8</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="shortcut icon" href="images/fav-logo.png" type="image/x-icon" />
-    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
-    <link rel="stylesheet" href="css/styles.css?v=20261009-password-toggle-1" />
-    <link rel="stylesheet" href="css/theme.css?v=20261124-1" />
+    <?php include __DIR__ . '/inc/site-head.php'; ?>
   </head>
-  <body class="auth-body">
-    <div class="auth-wrapper">
-      <div class="auth-overlay"></div>
+  <body class="site">
+    <div class="auth">
+      <?php include __DIR__ . '/inc/auth-art.php'; ?>
 
-      <div class="auth-container">
-        <div class="auth-left">
-          <div class="auth-brand">
-            <a href="index.php" class="">
-              <img src="images/brand-logo-white.png" alt="white brand logo" />
-            </a>
+      <main class="auth-panel" id="main">
+        <div class="auth-box">
+          <a class="back" href="index.php"><iconify-icon icon="ph:arrow-left-bold"></iconify-icon> Back to website</a>
+          <div>
+            <h1>Member sign in</h1>
+            <p class="sub">Use the email address your organisation has on record.</p>
           </div>
 
-          <div class="auth-welcome">
-            <h1>Member Portal</h1>
-            <p>
-              Sign in to manage your profile, attendance, documents and updates.
-            </p>
-          </div>
-        </div>
+          <nav class="auth-tabs" aria-label="Choose portal">
+            <a href="member-login.php" aria-current="page">Member</a>
+            <a href="admin/index.php">Administrator</a>
+          </nav>
 
-        <div class="auth-card">
-          <h2 class="auth-title">Member Login</h2>
           <?php if ($loginError !== ''): ?>
-            <p class="login-error-message"><?php echo htmlspecialchars($loginError); ?></p>
+            <div class="notice notice-error" role="alert"><iconify-icon icon="ph:warning-circle-fill"></iconify-icon><span><?php echo htmlspecialchars($loginError, ENT_QUOTES, 'UTF-8'); ?></span></div>
           <?php endif; ?>
 
           <form class="auth-form" action="proc-member-login.php" method="POST">
-            <div class="form-group">
+            <div class="field">
               <label for="email">Email</label>
-              <input
-                type="email"
-                id="email"
-                name="email"
-                placeholder="Enter your email"
-                required
-                autocomplete="email"
-              />
+              <input type="email" id="email" name="email" placeholder="you@example.com" required autocomplete="email" autofocus />
             </div>
-
-            <div class="form-group">
+            <div class="field">
               <label for="password">Password</label>
-              <div class="password-field-wrapper">
-                <input
-                  type="password"
-                  id="password"
-                  name="password"
-                  placeholder="Enter password"
-                  required
-                  autocomplete="current-password"
-                />
-                <button
-                  type="button"
-                  class="btn-toggle-password"
-                  id="togglePasswordBtn"
-                  aria-label="Toggle password visibility"
-                >
-                  <iconify-icon id="eyeIcon" icon="mdi:eye-off-outline"></iconify-icon>
-                </button>
+              <div class="password-wrap">
+                <input type="password" id="password" name="password" placeholder="Your password" required autocomplete="current-password" />
+                <button type="button" data-toggle-password="password" aria-label="Show password" aria-pressed="false"><iconify-icon icon="ph:eye"></iconify-icon></button>
               </div>
             </div>
-
-            <div class="auth-options">
-              <label class="remember-me">
-                <input type="checkbox" id="remember" name="remember" value="1" />
-                <span class="checkbox-custom"></span>
-                <span>Remember Me</span>
-              </label>
-              <a href="index.php" class="forgot-password">Back home</a>
+            <div class="auth-row">
+              <label class="check"><input type="checkbox" id="remember" name="remember" value="1" /> Keep me signed in for 30 days</label>
             </div>
-
-            <button type="submit" class="btn-auth-submit">Sign in</button>
-            <p class="auth-switch">
-              Association administrator?
-              <a href="admin/">Sign in to the admin portal</a>
-            </p>
+            <button type="submit" class="btn btn-ink btn-block">Sign in <iconify-icon icon="ph:arrow-right-bold"></iconify-icon></button>
           </form>
-        </div>
-      </div>
-    </div>
 
-    <script src="js/password-visibility.js?v=20261009-password-toggle-2"></script>
+          <p class="auth-foot">No password yet, or forgotten it? Contact your organisation’s secretariat.</p>
+        </div>
+      </main>
+    </div>
+    <script src="js/site.js?v=20261130-1"></script>
   </body>
 </html>

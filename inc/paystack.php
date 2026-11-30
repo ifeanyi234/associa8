@@ -1,61 +1,16 @@
 <?php
 require_once __DIR__ . '/env.php';
 
-function associa8_paystack_local_config(): array
-{
-    static $loaded = false;
-    static $config = [];
-    if ($loaded) {
-        return $config;
-    }
-    $loaded = true;
-
-    $documentRoot = $_SERVER['DOCUMENT_ROOT'] ?? '';
-    if (!is_string($documentRoot) || $documentRoot === '') {
-        return $config;
-    }
-
-    $configPath = dirname(rtrim($documentRoot, '/\\')) . DIRECTORY_SEPARATOR . 'associa8-paystack.php';
-    if (!is_file($configPath)) {
-        return $config;
-    }
-
-    $localConfig = require $configPath;
-    if (!is_array($localConfig)) {
-        error_log('The private Paystack configuration must return an array.');
-        return $config;
-    }
-
-    $config = $localConfig;
-    return $config;
-}
-
+/** Paystack secret key (sk_...). Set ASSOCIA8_PAYSTACK_SECRET in .env. */
 function associa8_paystack_secret(): string
 {
-    $secret = getenv('ASSOCIA8_PAYSTACK_SECRET') ?: getenv('PAYSTACK_SECRET_KEY') ?: '';
-    if ($secret === '' && isset($_ENV['ASSOCIA8_PAYSTACK_SECRET'])) {
-        $secret = (string) $_ENV['ASSOCIA8_PAYSTACK_SECRET'];
-    }
-    if ($secret === '') {
-        $localConfig = associa8_paystack_local_config();
-        $secret = is_string($localConfig['secret'] ?? null) ? $localConfig['secret'] : '';
-    }
-
-    return trim($secret);
+    return trim(associa8_env('ASSOCIA8_PAYSTACK_SECRET', associa8_env('PAYSTACK_SECRET_KEY')));
 }
 
+/** Paystack public key (pk_...). Set ASSOCIA8_PAYSTACK_PUBLIC in .env. */
 function associa8_paystack_public_key(): string
 {
-    $publicKey = getenv('ASSOCIA8_PAYSTACK_PUBLIC') ?: getenv('PAYSTACK_PUBLIC_KEY') ?: '';
-    if ($publicKey === '' && isset($_ENV['ASSOCIA8_PAYSTACK_PUBLIC'])) {
-        $publicKey = (string) $_ENV['ASSOCIA8_PAYSTACK_PUBLIC'];
-    }
-    if ($publicKey === '') {
-        $localConfig = associa8_paystack_local_config();
-        $publicKey = is_string($localConfig['public'] ?? null) ? $localConfig['public'] : '';
-    }
-
-    return trim($publicKey);
+    return trim(associa8_env('ASSOCIA8_PAYSTACK_PUBLIC', associa8_env('PAYSTACK_PUBLIC_KEY')));
 }
 
 function associa8_paystack_enabled(): bool
@@ -63,23 +18,63 @@ function associa8_paystack_enabled(): bool
     return associa8_paystack_secret() !== '';
 }
 
-function associa8_paystack_base_url(): string
+/**
+ * Optional Paystack Plan code for automatic monthly renewal of an Associa8 plan
+ * (ASSOCIA8_PAYSTACK_PLAN_BASIC / _PROFESSIONAL / _ELITE). Empty = one-off monthly payments.
+ */
+function associa8_paystack_plan_code(string $planKey): string
 {
-    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['SERVER_PORT'] ?? 80) === '443'
-        ? 'https'
-        : 'http';
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-    if (!preg_match('/^(?:[A-Za-z0-9.-]+|\[[A-Fa-f0-9:]+\])(?::[0-9]{1,5})?$/', (string) $host)) {
-        error_log('Paystack callback URL used an invalid request host.');
-        $host = 'localhost';
+    if (!preg_match('/^[a-z_]+$/', $planKey)) {
+        return '';
     }
-    $scriptPath = $_SERVER['SCRIPT_NAME'] ?? '/associa8/admin/member/proc-event-rsvp.php';
-    $basePath = dirname($scriptPath, 3);
-    if ($basePath === '.' || $basePath === '/' || $basePath === '\\') {
-        $basePath = '';
+    return trim(associa8_env('ASSOCIA8_PAYSTACK_PLAN_' . strtoupper($planKey)));
+}
+
+/** Checks the x-paystack-signature header (HMAC-SHA512 of the raw body with the secret key). */
+function associa8_paystack_valid_signature(string $rawBody, string $signature): bool
+{
+    $secret = associa8_paystack_secret();
+    if ($secret === '' || $signature === '') {
+        return false;
+    }
+    return hash_equals(hash_hmac('sha512', $rawBody, $secret), strtolower(trim($signature)));
+}
+
+/**
+ * Absolute base URL of the application, e.g. https://example.com/associa8.
+ * Uses ASSOCIA8_APP_URL when set (recommended in production, behind proxies);
+ * otherwise derives it from the request and the app's location under the document root.
+ */
+function associa8_app_url(): string
+{
+    $configured = rtrim(associa8_env('ASSOCIA8_APP_URL'), '/');
+    if ($configured !== '' && preg_match('#^https?://#i', $configured)) {
+        return $configured;
     }
 
-    return $scheme . '://' . $host . $basePath;
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (string) ($_SERVER['SERVER_PORT'] ?? '') === '443'
+        || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+    if (!preg_match('/^(?:[A-Za-z0-9.-]+|\[[A-Fa-f0-9:]+\])(?::[0-9]{1,5})?$/', $host)) {
+        error_log('Associa8 app URL used an invalid request host.');
+        $host = 'localhost';
+    }
+
+    $basePath = '';
+    $docRoot = realpath((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''));
+    $appRoot = realpath(dirname(__DIR__));
+    if ($docRoot !== false && $appRoot !== false && strpos($appRoot, $docRoot) === 0) {
+        $basePath = str_replace(DIRECTORY_SEPARATOR, '/', substr($appRoot, strlen($docRoot)));
+    }
+
+    return ($https ? 'https' : 'http') . '://' . $host . rtrim($basePath, '/');
+}
+
+/** Kept for existing callers (member dues and events). */
+function associa8_paystack_base_url(): string
+{
+    return associa8_app_url();
 }
 
 function associa8_paystack_request(string $path, array $payload = [], string $method = 'POST'): ?array
@@ -108,7 +103,9 @@ function associa8_paystack_request(string $path, array $payload = [], string $me
         curl_setopt($ch, CURLOPT_TIMEOUT, 30);
         curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 15);
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
+        if ($method !== 'GET') {
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
+        }
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
 
         $response = curl_exec($ch);
@@ -128,7 +125,7 @@ function associa8_paystack_request(string $path, array $payload = [], string $me
         'http' => [
             'method' => $method,
             'header' => implode("\r\n", $headers) . "\r\n",
-            'content' => $body,
+            'content' => $method !== 'GET' ? $body : '',
             'ignore_errors' => true,
             'timeout' => 30,
         ],
@@ -146,16 +143,21 @@ function associa8_paystack_request(string $path, array $payload = [], string $me
     return is_array($decoded) ? $decoded : null;
 }
 
-function associa8_paystack_initialize_checkout(int $amountKobo, string $email, string $reference, string $callbackUrl, array $metadata = []): ?string
+function associa8_paystack_initialize_checkout(int $amountKobo, string $email, string $reference, string $callbackUrl, array $metadata = [], string $planCode = ''): ?string
 {
-    $response = associa8_paystack_request('transaction/initialize', [
+    $payload = [
         'email' => $email,
         'amount' => (string) $amountKobo,
         'currency' => 'NGN',
         'reference' => $reference,
         'callback_url' => $callbackUrl,
         'metadata' => $metadata,
-    ], 'POST');
+    ];
+    if ($planCode !== '') {
+        // Paystack creates a recurring subscription on this plan after the first charge.
+        $payload['plan'] = $planCode;
+    }
+    $response = associa8_paystack_request('transaction/initialize', $payload, 'POST');
 
     if (!is_array($response) || (($response['status'] ?? false) !== true)) {
         error_log('Paystack initialization failed: ' . json_encode($response));

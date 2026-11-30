@@ -160,7 +160,7 @@ $statusMessages = [
     <link rel="shortcut icon" href="../images/fav-logo.png" type="image/x-icon" />
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261013-messages-workflow-1" />
-    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261130-1" />
   </head>
   <body class="admin-body">
     <?php include('inc/preloader.php') ?>

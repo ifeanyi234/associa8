@@ -1,9 +1,8 @@
 <footer class="admin-footer">
-          <div>Copyright &copy; 2026 Associa8. All rights reserved</div>
+          <div>&copy; <?php echo date('Y'); ?> Associa8</div>
           <div class="footer-links">
-            <a href="#">Terms of Service</a>
-            <a href="#">Privacy Policy</a>
-            <a href="#">Contact us</a>
+            <a href="/associa8/index.php" target="_blank" rel="noopener">Associa8 website</a>
+            <a href="/associa8/contact.php" target="_blank" rel="noopener">Contact Associa8</a>
           </div>
         </footer>
 
@@ -31,5 +30,5 @@
       'role' => (string) ($_SESSION['admin_display_role'] ?? $_SESSION['admin_role'] ?? ''),
   ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?>;
 </script>
-<script src="/associa8/js/admin-identity.js?v=20261021-scoped-admin-1"></script>
+<script src="/associa8/js/admin-identity.js?v=20261130-1"></script>
 <script src="/associa8/js/dashboard-tools.js"></script>

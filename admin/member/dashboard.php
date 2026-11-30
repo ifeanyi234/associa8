@@ -135,7 +135,7 @@ mysqli_stmt_close($recentPaymentsStmt);
     />
     <link rel="stylesheet" href="../../css/preloader.css" />
     <link rel="stylesheet" href="../../css/dashboard.css?v=20261016-annual-zone-dues-1" />
-    <link rel="stylesheet" href="../../css/theme.css?v=20261124-1" />
+    <link rel="stylesheet" href="../../css/theme.css?v=20261130-1" />
   </head>
   <body class="admin-body">
     <?php include('../inc/preloader.php') ?>
@@ -187,7 +187,7 @@ mysqli_stmt_close($recentPaymentsStmt);
           <section class="welcome-banner">
             <h2 class="welcome-title">Good morning, <?php echo htmlspecialchars($memberName); ?> 👋</h2>
             <p class="welcome-subtitle">
-              Here's what's happening in the organization today..
+              Here’s what’s happening in your organisation today.
             </p>
 
             <div class="banner-actions">
@@ -231,7 +231,7 @@ mysqli_stmt_close($recentPaymentsStmt);
               </div>
               <div class="summary-value">&#8358;<?php echo number_format($outstandingDues, 2); ?></div>
               <div class="summary-sublabel"><?php echo $annualDues['total_due'] > 0 ? '&#8358;' . number_format($annualDues['paid'], 2) . ' paid of &#8358;' . number_format($annualDues['total_due'], 2) . ' annual dues in ' . htmlspecialchars($annualDues['year'], ENT_QUOTES, 'UTF-8') : 'No annual dues set for your zone or sub-zone'; ?></div>
-              <button class="btn-summary-action" onclick="window.location.href='payment.php'">Pay up</button>
+              <button class="btn-summary-action" onclick="window.location.href='payment.php'">Pay dues</button>
             </div>
 
             <div class="summary-card">

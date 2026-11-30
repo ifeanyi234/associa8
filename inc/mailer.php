@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../vendor/autoload.php';
-require_once __DIR__ . '/mail-config.php';
+// SMTP settings come from .env; mail-config.php is an optional per-environment override.
+require_once is_file(__DIR__ . '/mail-config.php') ? __DIR__ . '/mail-config.php' : __DIR__ . '/mail-config.php.example';
 // ...
 
 use PHPMailer\PHPMailer\PHPMailer;

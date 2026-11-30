@@ -23,38 +23,42 @@ if (!$result) {
 }
 unset($_SESSION['applicant_result_id']);
 ?>
+<?php
+$passed = ($result['status'] ?? '') === 'passed';
+$takenAt = '';
+if (!empty($result['taken_at'])) {
+    try {
+        $takenAt = (new DateTimeImmutable((string) $result['taken_at'], new DateTimeZone('UTC')))
+            ->setTimezone(new DateTimeZone('Africa/Lagos'))->format('j M Y, g:i a');
+    } catch (Exception $exception) {
+        $takenAt = '';
+    }
+}
+?>
 <!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Assessment Result - Associa8</title>
-    <link rel="shortcut icon" href="images/fav-logo.png" type="image/x-icon" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/styles.css" />
-    <link rel="stylesheet" href="css/theme.css?v=20261124-1" />
-    <style>
-      .result-page { min-height: 100vh; display: grid; place-items: center; padding: 6rem 1.25rem 3rem; background: linear-gradient(135deg, #f8f9fc 0%, #eaf1ff 100%); }
-      .result-card { width: min(100%, 560px); padding: 3rem; text-align: center; background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card-strong); }
-      .result-icon { width: 72px; height: 72px; margin: 0 auto 1.25rem; display: grid; place-items: center; border-radius: 50%; color: #fff; background: <?php echo $result['status'] === 'passed' ? '#15803d' : '#b91c1c'; ?>; font-size: 1.75rem; }
-      .result-card h1 { margin-bottom: .5rem; }
-      .result-card p { color: var(--color-text-muted); }
-      .result-score { margin: 1.75rem 0; font-size: 3.5rem; line-height: 1; font-weight: 800; color: var(--color-dark-blue); }
-      .result-status { display: inline-block; padding: .5rem 1rem; border-radius: var(--radius-pill); font-weight: 800; color: <?php echo $result['status'] === 'passed' ? '#166534' : '#991b1b'; ?>; background: <?php echo $result['status'] === 'passed' ? '#dcfce7' : '#fee2e2'; ?>; }
-      .result-note { margin: 1.5rem 0 0; font-size: .9rem; }
-    </style>
+    <?php $pageTitle = 'Assessment result — Associa8'; include __DIR__ . '/inc/site-head.php'; ?>
   </head>
-  <body>
-    <main class="result-page">
-      <section class="result-card" aria-labelledby="resultHeading">
-        <div class="result-icon" aria-hidden="true"><span><?php echo $result['status'] === 'passed' ? '&#10003;' : '&#33;'; ?></span></div>
+  <body class="site">
+    <header class="exam-top">
+      <a href="index.php" aria-label="Associa8 home"><img src="images/brand-logo-white.png" alt="Associa8" /></a>
+    </header>
+    <main class="exam-page" id="main">
+      <section class="exam-card" aria-labelledby="resultHeading">
+        <div class="exam-steps"><b>Step 3</b><span>of 3 · Result</span></div>
+        <div class="exam-icon" aria-hidden="true" style="<?php echo $passed ? 'background:#e8f5ee;color:#1b8a54' : 'background:#fbeceb;color:#c0392b'; ?>">
+          <iconify-icon icon="<?php echo $passed ? 'ph:seal-check-duotone' : 'ph:warning-circle-duotone'; ?>"></iconify-icon>
+        </div>
         <h1 id="resultHeading">Assessment complete</h1>
-        <p><?php echo htmlspecialchars($result['applicant_name']); ?>, your <?php echo htmlspecialchars($result['exam_title']); ?> result is ready.</p>
+        <p><?php echo htmlspecialchars($result['applicant_name']); ?>, here is your result for <strong><?php echo htmlspecialchars($result['exam_title']); ?></strong>.</p>
         <div class="result-score"><?php echo (int) $result['score']; ?>%</div>
-        <div class="result-status"><?php echo htmlspecialchars(ucfirst($result['status'])); ?></div>
-        <p class="result-note">Pass mark: <?php echo (int) $result['pass_mark']; ?>%. The admissions team will review your application and contact you about the next step.</p>
+        <span class="result-status <?php echo $passed ? 'passed' : 'failed'; ?>"><?php echo htmlspecialchars(ucfirst((string) $result['status'])); ?></span>
+        <div class="result-meta">
+          <div><small>Pass mark</small><strong><?php echo (int) $result['pass_mark']; ?>%</strong></div>
+          <div><small>Submitted</small><strong><?php echo htmlspecialchars($takenAt !== '' ? $takenAt : '—'); ?></strong></div>
+        </div>
+        <p>The admissions team will review your application and contact you about the next step. You can close this page.</p>
       </section>
     </main>
   </body>

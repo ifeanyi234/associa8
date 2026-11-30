@@ -108,7 +108,7 @@ $attendanceRate = $attendanceSummary['total'] > 0 ? round(($attendanceSummary['p
     />
     <link rel="stylesheet" href="../../css/preloader.css" />
     <link rel="stylesheet" href="../../css/dashboard.css?v=20261019-member-history-square-1" />
-    <link rel="stylesheet" href="../../css/theme.css?v=20261124-1" />
+    <link rel="stylesheet" href="../../css/theme.css?v=20261130-1" />
   </head>
   <body class="admin-body">
     <?php include('../inc/preloader.php') ?>

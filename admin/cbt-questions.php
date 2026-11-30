@@ -113,7 +113,7 @@ while ($exam = mysqli_fetch_assoc($examsResult)) {
     <!-- Admin Dashboard CSS -->
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
-    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261130-1" />
     <style>
       .admin-main { min-width: 0; max-width: 100%; overflow-x: hidden; }
       .dashboard-content { width: 100%; max-width: 100%; min-width: 0; overflow-x: hidden; }

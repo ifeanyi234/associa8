@@ -1,6 +1,7 @@
 <?php
 
-$migration = file_get_contents(__DIR__ . '/../migrations/20261024_admin_notifications.sql');
+$schema = file_get_contents(__DIR__ . '/../db/associa8.sql');
+$migration = $schema === false ? false : (preg_match('/CREATE TABLE `admin_notifications` \\(.*?\\) ENGINE/s', $schema, $m) ? $m[0] : false);
 $feed = file_get_contents(__DIR__ . '/../admin/notification-feed.php');
 $script = file_get_contents(__DIR__ . '/../js/admin-notifications.js');
 $helper = file_get_contents(__DIR__ . '/../inc/admin-notifications.php');

@@ -16,3 +16,4 @@ Dockerfile
 .dockerignore
 task.md
 password.md
+db

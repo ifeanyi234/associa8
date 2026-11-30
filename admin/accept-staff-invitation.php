@@ -277,131 +277,68 @@ function invitationEscape(string $value): string
     return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 }
 ?>
+<?php
+$pageTitle = 'Set up your account — Associa8';
+$assetBase = '../';
+$authQuote = 'One account. <em>Your own access.</em>';
+$authBlurb = 'You have been invited to help administer your organisation on Associa8. Your sign-in is personal to you.';
+?>
 <!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Set up your account - Associa8</title>
-    <link rel="shortcut icon" href="../images/fav-logo.png" type="image/x-icon" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-    <link rel="stylesheet" href="../css/styles.css?v=20261009-password-toggle-1" />
-    <link rel="stylesheet" href="../css/dashboard.css?v=20261009-invitation-1" />
-    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
-    <style>
-      body.invitation-page {
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        padding: 2rem;
-        background:
-          radial-gradient(ellipse at 12% 8%, rgba(37, 99, 235, .08), transparent 34rem),
-          #f5f7fb;
-        color: #17243b;
-        font-family: "Manrope", sans-serif;
-      }
-      .invitation-shell {
-        display: grid;
-        grid-template-columns: minmax(250px, .82fr) minmax(0, 1.18fr);
-        width: min(100%, 900px);
-        min-height: 540px;
-        overflow: hidden;
-        border: 1px solid #e8edf5;
-        border-radius: 22px;
-        background: #fff;
-        box-shadow: 0 24px 70px rgba(20, 40, 75, .12);
-      }
-      .invitation-aside {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        padding: 2.5rem;
-        background: linear-gradient(150deg, #102d57, #0a2244 72%);
-        color: #fff;
-      }
-      .invitation-brand-logo { display: block; width: 112px; height: auto; }
-      .invitation-aside-copy { margin: auto 0; padding: 3.5rem 0; }
-      .invitation-aside-copy .eyebrow { margin-bottom: 1rem; color: #a9c8ff; font-size: .75rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
-      .invitation-aside-copy h2 { margin: 0; color: #fff; font-size: clamp(1.8rem, 3vw, 2.35rem); font-weight: 700; line-height: 1.2; letter-spacing: -.04em; }
-      .invitation-aside-copy p { margin-top: 1rem; color: #d1dced; font-size: .95rem; line-height: 1.75; }
-      .invitation-aside-foot { color: #aebed3; font-size: .78rem; }
-      .invitation-card { align-self: center; width: 100%; max-width: 520px; margin: 0 auto; padding: 3rem clamp(1.5rem, 5vw, 3.5rem); }
-      .invitation-card .eyebrow { margin-bottom: .65rem; color: #2563eb; font-size: .76rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-      .invitation-card h1 { margin: 0; color: #10233f; font-size: clamp(1.7rem, 3vw, 2rem); font-weight: 800; line-height: 1.2; letter-spacing: -.04em; }
-      .invitation-intro { margin: .85rem 0 1.5rem; color: #526176; font-size: .94rem; line-height: 1.7; }
-      .invitation-email { margin-bottom: 1.5rem; padding: .85rem 1rem; border: 1px solid #e7edf6; border-radius: 10px; background: #f8faff; color: #243650; font-size: .88rem; overflow-wrap: anywhere; }
-      .invitation-card label { display: block; margin: 1.1rem 0 .45rem; color: #26364d; font-size: .86rem; font-weight: 700; }
-      .invitation-card input { width: 100%; min-height: 3rem; padding: .75rem .9rem; border: 1px solid #d7dfeb; border-radius: 9px; background: #fff; color: #17243b; font-family: inherit; font-size: .92rem; transition: border-color .15s ease, box-shadow .15s ease; }
-      .invitation-card input:focus { border-color: #3975df; outline: 0; box-shadow: 0 0 0 3px rgba(57, 117, 223, .14); }
-      .password-label-row { display: flex; align-items: center; gap: .4rem; }
-      .password-label-row label { margin-bottom: .45rem; }
-      .password-label-row .info-tip { margin-top: .65rem; }
-      .invitation-card .password-field-wrapper-shared .password-visibility-toggle,
-      .invitation-card .password-field-wrapper-shared .password-visibility-toggle:hover,
-      .invitation-card .password-field-wrapper-shared .password-visibility-toggle:focus-visible { color: #64748b !important; }
-      .invitation-card button[type="submit"] { width: 100%; min-height: 3.1rem; margin-top: 1.6rem; padding: .8rem 1rem; border: 0; border-radius: 9px; background: #1e56c5; color: #fff; font-family: inherit; font-size: .9rem; font-weight: 800; box-shadow: 0 6px 14px rgba(30, 86, 197, .2); transition: background .15s ease, transform .15s ease; }
-      .invitation-card button[type="submit"]:hover { background: #1748a8; transform: translateY(-1px); }
-      .invitation-notice { margin-top: 1.25rem; padding: .9rem 1rem; border: 1px solid #fecaca; border-radius: 9px; background: #fff5f5; color: #982b2b; font-size: .88rem; line-height: 1.6; }
-      .invitation-notice.success { border-color: #bbebcb; background: #f0fdf4; color: #176b36; }
-      .invitation-notice a { color: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
-      .invitation-expired { margin-top: 1.25rem; color: #526176; font-size: .9rem; line-height: 1.7; }
-      @media (max-width: 700px) {
-        body.invitation-page { padding: 1rem; }
-        .invitation-shell { grid-template-columns: 1fr; min-height: 0; }
-        .invitation-aside { min-height: 215px; padding: 1.5rem; }
-        .invitation-aside-copy { padding: 2rem 0 1rem; }
-        .invitation-aside-copy h2 { font-size: 1.65rem; }
-        .invitation-aside-copy p, .invitation-aside-foot { display: none; }
-        .invitation-card { padding: 2rem 1.5rem 2.25rem; }
-      }
-    </style>
+    <?php include __DIR__ . '/../inc/site-head.php'; ?>
   </head>
-  <body class="invitation-page">
-    <main class="invitation-shell">
-      <aside class="invitation-aside" aria-label="Associa8 account invitation">
-        <img class="invitation-brand-logo" src="../images/brand-logo-white.png" alt="Associa8" />
-        <div class="invitation-aside-copy">
-          <p class="eyebrow">Organization workspace</p>
-          <h2>One account.<br />Your own access.</h2>
-          <p>Set up your personal sign-in to join your organization's Associa8 workspace.</p>
-        </div>
-        <p class="invitation-aside-foot">Secure access for your organization</p>
-      </aside>
-      <section class="invitation-card">
-      <?php if ($success): ?>
-        <p class="eyebrow">Account ready</p>
-        <h1>You're all set.</h1>
-        <div class="invitation-notice success" role="status">
-          Your account is ready. You can now <a href="index.php">sign in</a> with your email and the password you chose.
-        </div>
-      <?php elseif ($error !== ''): ?>
-        <p class="eyebrow">Invitation</p>
-        <h1>We couldn't open this invitation.</h1>
-        <p class="invitation-notice" role="alert"><?php echo invitationEscape($error); ?></p>
-        <p class="invitation-expired">Ask your organization administrator to send you a new invitation if this link has expired.</p>
-      <?php elseif (is_array($invitation)): ?>
-        <p class="eyebrow">Invitation accepted</p>
-        <h1>Set up your account</h1>
-        <p class="invitation-intro">You've been invited to join <strong><?php echo invitationEscape((string) $invitation['organization_name']); ?></strong>. Create a password to finish setting up your sign-in.</p>
-        <p class="invitation-email"><strong>Sign-in email:</strong> <?php echo invitationEscape((string) $invitation['email']); ?></p>
-        <form method="post" action="accept-staff-invitation.php">
-          <input type="hidden" name="token" value="<?php echo invitationEscape($plainToken); ?>" />
-          <input type="hidden" name="csrf_token" value="<?php echo invitationEscape((string) ($_SESSION['staff_invitation_csrf'] ?? '')); ?>" />
-          <div class="password-label-row">
-            <label for="password">Choose a password</label>
-            <?php admin_info_tip('Use 12 to 72 characters. This password belongs to your sign-in, not to the organization.', 'Password help'); ?>
+  <body class="site">
+    <div class="auth">
+      <?php include __DIR__ . '/../inc/auth-art.php'; ?>
+
+      <main class="auth-panel" id="main">
+        <div class="auth-box">
+        <?php if ($success): ?>
+          <div>
+            <span class="eyebrow">Account ready</span>
+            <h1 style="margin-top: 0.75rem">You’re all set.</h1>
+            <p class="sub">Your account is ready. Sign in with your email address and the password you just chose.</p>
           </div>
-          <input id="password" name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" required />
-          <label for="password_confirmation">Confirm password</label>
-          <input id="password_confirmation" name="password_confirmation" type="password" minlength="12" maxlength="72" autocomplete="new-password" required />
-          <button type="submit">Create my account</button>
-        </form>
-      <?php endif; ?>
-      </section>
-    </main>
-    <script src="../js/password-visibility.js?v=20261009-password-toggle-2"></script>
+          <a class="btn btn-ink btn-block" href="index.php">Sign in <iconify-icon icon="ph:arrow-right-bold"></iconify-icon></a>
+        <?php elseif ($error !== ''): ?>
+          <div>
+            <span class="eyebrow">Invitation</span>
+            <h1 style="margin-top: 0.75rem">We couldn’t open this invitation.</h1>
+          </div>
+          <div class="notice notice-error" role="alert"><iconify-icon icon="ph:warning-circle-fill"></iconify-icon><span><?php echo invitationEscape($error); ?></span></div>
+          <p class="auth-foot" style="text-align: left">If the link has expired, ask your organisation’s Super Admin to send you a new invitation.</p>
+        <?php elseif (is_array($invitation)): ?>
+          <div>
+            <span class="eyebrow">Invitation</span>
+            <h1 style="margin-top: 0.75rem">Set up your account</h1>
+            <p class="sub">You’ve been invited to join <strong><?php echo invitationEscape((string) $invitation['organization_name']); ?></strong>. Choose a password to finish.</p>
+          </div>
+          <div class="notice notice-ok"><iconify-icon icon="ph:envelope-simple-fill"></iconify-icon><span>Sign-in email: <?php echo invitationEscape((string) $invitation['email']); ?></span></div>
+          <form class="auth-form" method="post" action="accept-staff-invitation.php">
+            <input type="hidden" name="token" value="<?php echo invitationEscape($plainToken); ?>" />
+            <input type="hidden" name="csrf_token" value="<?php echo invitationEscape((string) ($_SESSION['staff_invitation_csrf'] ?? '')); ?>" />
+            <div class="field">
+              <label for="password">Choose a password</label>
+              <div class="password-wrap">
+                <input id="password" name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" required />
+                <button type="button" data-toggle-password="password" aria-label="Show password" aria-pressed="false"><iconify-icon icon="ph:eye"></iconify-icon></button>
+              </div>
+              <span class="field-hint">12 to 72 characters. This password is yours alone, not the organisation’s.</span>
+            </div>
+            <div class="field">
+              <label for="password_confirmation">Confirm password</label>
+              <div class="password-wrap">
+                <input id="password_confirmation" name="password_confirmation" type="password" minlength="12" maxlength="72" autocomplete="new-password" required />
+                <button type="button" data-toggle-password="password_confirmation" aria-label="Show password" aria-pressed="false"><iconify-icon icon="ph:eye"></iconify-icon></button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-ink btn-block">Create my account</button>
+          </form>
+        <?php endif; ?>
+        </div>
+      </main>
+    </div>
+    <script src="../js/site.js?v=20261130-1"></script>
   </body>
 </html>

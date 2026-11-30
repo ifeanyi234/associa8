@@ -7,6 +7,5 @@
 </IfModule>
 # php -- END cPanel-generated handler, do not edit
 
-$db_name = "aledoypr_associa8";
-$db_user = "aledoypr_associa8";
-$db_password = "Associa8_234";
+# Production database credentials were moved to the git-ignored .env.production file
+# (ASSOCIA8_DB_NAME / ASSOCIA8_DB_USER / ASSOCIA8_DB_PASSWORD). Copy them into the server's .env.

@@ -76,7 +76,7 @@ $message = $_GET['msg'] ?? '';
   <link rel="shortcut icon" href="../images/fav-logo.png" type="image/x-icon" />
   <link rel="stylesheet" href="../css/preloader.css" />
   <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
-  <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
+  <link rel="stylesheet" href="../css/theme.css?v=20261130-1" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap" />

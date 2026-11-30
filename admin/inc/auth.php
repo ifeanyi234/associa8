@@ -24,7 +24,7 @@ $accountId = (int) $_SESSION['user_id'];
 $accountStmt = mysqli_prepare(
     $conn,
     "SELECT a.org_id, a.username, ai.role, ai.`first-name` AS first_name, ai.`last-name` AS last_name,
-            ai.zone_id, ai.subzone_id, o.name AS organization_name
+            ai.zone_id, ai.subzone_id, o.name AS organization_name, o.type AS organization_type
      FROM `acc-info` a
      INNER JOIN `admin-info` ai ON ai.acc_id = a.id AND ai.org_id = a.org_id
      LEFT JOIN `org-info` o ON o.id = a.org_id
@@ -67,6 +67,7 @@ $_SESSION['admin_display_role'] = (string) $account['role'];
 $_SESSION['admin_role'] = $account['role'] === 'super_admin' ? 'admin' : (string) $account['role'];
 $_SESSION['admin_name'] = trim((string) $account['first_name'] . ' ' . (string) $account['last_name']);
 $_SESSION['admin_organization_name'] = trim((string) ($account['organization_name'] ?? ''));
+$_SESSION['admin_organization_type'] = trim((string) ($account['organization_type'] ?? ''));
 $_SESSION['admin_zone_id'] = isset($account['zone_id']) ? (int) $account['zone_id'] : null;
 $_SESSION['admin_subzone_id'] = isset($account['subzone_id']) ? (int) $account['subzone_id'] : null;
 if (in_array($account['role'], ['zonal_admin', 'subzonal_admin'], true)) {
@@ -184,9 +185,28 @@ $adminRoutePermissions = [
     'suspension.php' => 'membership_structure',
     'add-suspension.php' => 'membership_structure',
     'proc-suspension.php' => 'membership_structure',
+    // Billing: every admin can see the subscription; only the Super Admin can pay.
+    'billing.php' => 'dashboard',
+    'proc-billing-checkout.php' => 'user_control',
+    'billing-callback.php' => 'user_control',
 ];
 $routeName = basename((string) ($_SERVER['SCRIPT_FILENAME'] ?? ''));
 $requiredPermission = $adminRoutePermissions[$routeName] ?? 'admin_only';
 if (!admin_has_permission($requiredPermission)) {
     admin_render_access_denied();
+}
+
+// Subscription gate: once the trial or paid month ends, the admin area is limited to billing.
+require_once __DIR__ . '/../../inc/subscription.php';
+$adminSubscription = subscription_get($conn, (int) $_SESSION['org_id']);
+$adminSubscriptionState = subscription_state($adminSubscription);
+$subscriptionExemptRoutes = ['billing.php', 'proc-billing-checkout.php', 'billing-callback.php', 'logout.php'];
+if (!$adminSubscriptionState['has_access'] && !in_array($routeName, $subscriptionExemptRoutes, true)) {
+    if ($routeName === 'notification-feed.php') {
+        http_response_code(402);
+        header('Content-Type: application/json');
+        exit('{"error":"subscription_required"}');
+    }
+    header('Location: billing.php?required=1');
+    exit;
 }

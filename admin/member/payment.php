@@ -63,7 +63,7 @@ $annualTotal = $annualDues['total_due'];
     />
     <link rel="stylesheet" href="../../css/preloader.css" />
     <link rel="stylesheet" href="../../css/dashboard.css?v=20261019-member-history-square-1" />
-    <link rel="stylesheet" href="../../css/theme.css?v=20261124-1" />
+    <link rel="stylesheet" href="../../css/theme.css?v=20261130-1" />
   </head>
   <body class="admin-body">
     <?php include('../inc/preloader.php') ?>
@@ -129,7 +129,7 @@ $annualTotal = $annualDues['total_due'];
                 <form action="proc-initiate-payment.php" method="post">
                   <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['member_payment_csrf'], ENT_QUOTES, 'UTF-8'); ?>" />
                   <input type="hidden" name="type" value="membership_dues" />
-                  <button class="btn-summary-action" id="show-dues-payment-amount" type="button" aria-expanded="false" aria-controls="dues-payment-amount-fields">Pay up</button>
+                  <button class="btn-summary-action" id="show-dues-payment-amount" type="button" aria-expanded="false" aria-controls="dues-payment-amount-fields">Pay dues</button>
                   <div id="dues-payment-amount-fields" hidden>
                     <label for="dues-payment-amount">Amount to pay (NGN)</label>
                     <input

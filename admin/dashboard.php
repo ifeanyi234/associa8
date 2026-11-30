@@ -324,18 +324,18 @@ $revenueTypeLabels = [
     'other' => 'Other',
 ];
 $revenueTypeColors = [
-    'membership_dues' => '#3b82f6',
-    'levy' => '#22c55e',
-    'admission_fee' => '#a855f7',
-    'event' => '#f59e0b',
-    'other' => '#64748b',
+    'membership_dues' => '#1d2d5a',
+    'levy' => '#c29a4b',
+    'admission_fee' => '#2f7d6b',
+    'event' => '#7a4f8f',
+    'other' => '#9aa3b2',
 ];
 foreach ($dashboardRevenueTypes as $revenueType => $_) {
     $dashboardRevenueDatasets[] = [
         'type' => $revenueType,
         'label' => $revenueTypeLabels[$revenueType] ?? ucfirst(str_replace('_', ' ', $revenueType)),
         'data' => [],
-        'backgroundColor' => $revenueTypeColors[$revenueType] ?? '#64748b',
+        'backgroundColor' => $revenueTypeColors[$revenueType] ?? '#9aa3b2',
         'borderRadius' => 2,
     ];
 }
@@ -382,7 +382,7 @@ $dashboardRevenueDatasets = array_map(static function (array $dataset): array {
     <!-- Admin Dashboard CSS -->
     <link rel="stylesheet" href="../css/preloader.css" />
     <link rel="stylesheet" href="../css/dashboard.css?v=20261016-responsive-tables-1" />
-    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
+    <link rel="stylesheet" href="../css/theme.css?v=20261130-1" />
   </head>
   <body class="admin-body">
     <!-- ====================
@@ -777,6 +777,13 @@ $dashboardRevenueDatasets = array_map(static function (array $dataset): array {
         }
       });
 
+      // Brand defaults for every chart on this page.
+      if (window.Chart) {
+        Chart.defaults.font.family = "Manrope, system-ui, sans-serif";
+        Chart.defaults.color = "#7b8496";
+        Chart.defaults.borderColor = "#efebe1";
+      }
+
       // 3. Member Growth Line Chart
       const growthCanvas = document.getElementById("memberGrowthChart");
       if (growthCanvas) {
@@ -787,9 +794,12 @@ $dashboardRevenueDatasets = array_map(static function (array $dataset): array {
             datasets: [{
               label: "Members",
               data: <?php echo json_encode($dashboardGrowthValues); ?>,
-              borderColor: "#3b82f6",
-              borderWidth: 3,
-              pointRadius: 2,
+              borderColor: "#1d2d5a",
+              backgroundColor: "rgba(194, 154, 75, 0.12)",
+              fill: true,
+              pointBackgroundColor: "#c29a4b",
+              borderWidth: 2.5,
+              pointRadius: 3,
               tension: 0.1,
             }],
           },
@@ -818,7 +828,7 @@ $dashboardRevenueDatasets = array_map(static function (array $dataset): array {
                 <?php echo (int) $dashboardMemberStatuses['pending']; ?>,
                 <?php echo (int) $dashboardMemberStatuses['suspended']; ?>
               ],
-              backgroundColor: ["#3b82f6", "#eab308", "#ef4444"],
+              backgroundColor: ["#1b8a54", "#c29a4b", "#c0392b"],
               borderWidth: 2,
             }],
           },

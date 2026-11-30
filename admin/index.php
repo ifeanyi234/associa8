@@ -22,125 +22,62 @@ if (isset($_GET['error'])) {
         : 'Incorrect username or password. Please try again.';
 }
 ?>
+
+<?php
+$pageTitle = 'Administrator sign in — Associa8';
+$assetBase = '../';
+$authQuote = 'The secretariat, <em>in one place</em>.';
+$authBlurb = 'Members, chapters, admissions, dues and records for your organisation, available to each officer according to their office.';
+?>
 <!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Login - Associa8</title>
-
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="shortcut icon" href="../images/fav-logo.png" type="image/x-icon" />
-    <!-- Iconify CDN -->
-    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
-
-    <!-- Global Stylesheet -->
-    <link rel="stylesheet" href="../css/styles.css?v=20261009-password-toggle-1" />
-    <link rel="stylesheet" href="../css/theme.css?v=20261124-1" />
+    <?php include __DIR__ . '/../inc/site-head.php'; ?>
   </head>
-  <body class="auth-body">
-    <div class="auth-wrapper">
-      <!-- Dark overlay for background image contrast -->
-      <div class="auth-overlay"></div>
+  <body class="site">
+    <div class="auth">
+      <?php include __DIR__ . '/../inc/auth-art.php'; ?>
 
-      <div class="auth-container">
-        <!-- Left Column: Branding & Welcome Text -->
-        <div class="auth-left">
-          <div class="auth-brand">
-            <a href="../index.php" class="">
-              <!-- Associa8 Logo Icon -->
-              <img src="../images/brand-logo-white.png" alt="white brand logo" />
-            </a>
+      <main class="auth-panel" id="main">
+        <div class="auth-box">
+          <a class="back" href="../index.php"><iconify-icon icon="ph:arrow-left-bold"></iconify-icon> Back to website</a>
+          <div>
+            <h1>Welcome back</h1>
+            <p class="sub">Sign in to administer your organisation.</p>
           </div>
 
-          <div class="auth-welcome">
-            <h1>Welcome to Associa8!</h1>
-            <p>
-              Your all in one platform for managing associations and communities
-              with confidence.
-            </p>
-          </div>
-        </div>
+          <nav class="auth-tabs" aria-label="Choose portal">
+            <a href="../member-login.php">Member</a>
+            <a href="index.php" aria-current="page">Administrator</a>
+          </nav>
 
-        <!-- Right Column: Login Card -->
-        <div class="auth-card">
-          <h2 class="auth-title">Login</h2>
-          <?php if($loginError !== ''):?>
-            <p class="login-error-message"><?php echo htmlspecialchars($loginError)?></p>
-          <?php endif;?>
-          <form
-            class="auth-form"
-            action="proc-login.php"
-            method="POST"
-          >
-            <!-- Username Input -->
-            <div class="form-group">
+          <?php if ($loginError !== ''): ?>
+            <div class="notice notice-error" role="alert"><iconify-icon icon="ph:warning-circle-fill"></iconify-icon><span><?php echo htmlspecialchars($loginError, ENT_QUOTES, 'UTF-8'); ?></span></div>
+          <?php endif; ?>
+
+          <form class="auth-form" action="proc-login.php" method="POST">
+            <div class="field">
               <label for="username">Username or email</label>
-              <input
-                type="text"
-                id="username"
-                name="username"
-                placeholder="Enter username or email"
-                required
-                autocomplete="username"
-              />
+              <input type="text" id="username" name="username" placeholder="Your username or email" required autocomplete="username" autofocus />
             </div>
-
-            <!-- Password Input -->
-            <div class="form-group">
+            <div class="field">
               <label for="password">Password</label>
-              <div class="password-field-wrapper">
-                <input
-                  type="password"
-                  id="password"
-                  name="password"
-                  placeholder="Enter password"
-                  required
-                  autocomplete="current-password"
-                />
-                <button
-                  type="button"
-                  class="btn-toggle-password"
-                  id="togglePasswordBtn"
-                  aria-label="Toggle password visibility"
-                >
-                  <iconify-icon
-                    id="eyeIcon"
-                    icon="mdi:eye-off-outline"
-                  ></iconify-icon>
-                </button>
+              <div class="password-wrap">
+                <input type="password" id="password" name="password" placeholder="Your password" required autocomplete="current-password" />
+                <button type="button" data-toggle-password="password" aria-label="Show password" aria-pressed="false"><iconify-icon icon="ph:eye"></iconify-icon></button>
               </div>
             </div>
-
-            <!-- Options Row -->
-            <div class="auth-options">
-              <label class="remember-me">
-                <input type="checkbox" id="remember" name="remember" value="1" />
-                <span class="checkbox-custom"></span>
-                <span>Remember Me</span>
-              </label>
-              <a href="../index.php" class="forgot-password">Back home</a>
+            <div class="auth-row">
+              <label class="check"><input type="checkbox" id="remember" name="remember" value="1" /> Keep me signed in for 30 days</label>
             </div>
-
-            <!-- Submit Button -->
-            <button type="submit" class="btn-auth-submit">Sign in</button>
-
-            <p class="auth-switch">
-              Signing in as a member?
-              <a href="../member-login.php">Go to the member portal</a>
-            </p>
+            <button type="submit" class="btn btn-ink btn-block">Sign in <iconify-icon icon="ph:arrow-right-bold"></iconify-icon></button>
           </form>
-        </div>
-      </div>
-    </div>
 
-    <!-- Interactive Password Toggle Script -->
-    <script src="../js/password-visibility.js?v=20261009-password-toggle-2"></script>
+          <p class="auth-foot">Forgotten your password? Contact your organisation’s Super Admin.</p>
+          <p class="auth-foot">New organisation? <a href="../signup.php">Create your workspace</a></p>
+        </div>
+      </main>
+    </div>
+    <script src="../js/site.js?v=20261130-1"></script>
   </body>
 </html>

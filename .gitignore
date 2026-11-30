@@ -20,6 +20,7 @@ admin/uploads/cbt-questions/*
 Thumbs.db
 .vscode/
 
-# Local environment secrets
+# Local environment secrets: every secret lives in .env (see .env.example)
 .env
-.env.local
+.env.*
+!.env.example
